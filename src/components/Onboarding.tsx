@@ -41,19 +41,19 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
   // 성명
   const [name, setName] = useState(initialProfile?.name || '');
   // 생년월일 & 나이
-  const [birthDate, setBirthDate] = useState(initialProfile?.birthDate || '2001-01-01');
-  const [ageInput, setAgeInput] = useState(initialProfile?.age ? String(initialProfile.age) : '25');
+  const [birthDate, setBirthDate] = useState(initialProfile?.birthDate || '');
+  const [ageInput, setAgeInput] = useState(initialProfile?.age ? String(initialProfile.age) : '');
   // 거주지역 2단계
-  const [selectedProvince, setSelectedProvince] = useState(initialProfile?.regionProvince || '서울특별시');
-  const [selectedDistrict, setSelectedDistrict] = useState(initialProfile?.regionDistrict || '관악구');
+  const [selectedProvince, setSelectedProvince] = useState(initialProfile?.regionProvince || '');
+  const [selectedDistrict, setSelectedDistrict] = useState(initialProfile?.regionDistrict || '');
   // 직업 구분
-  const [selectedJob, setSelectedJob] = useState(initialProfile?.jobStatus || '취준생');
+  const [selectedJob, setSelectedJob] = useState(initialProfile?.jobStatus || '');
   // 월 평균 소득 (세전)
-  const [incomeVal, setIncomeVal] = useState<string>(initialProfile?.incomeRange ? String(initialProfile.incomeRange) : '90');
+  const [incomeVal, setIncomeVal] = useState<string>(initialProfile?.incomeRange ? String(initialProfile.incomeRange) : '');
   // 주거 형태, 가구 형태, 세대 지위
-  const [housingType, setHousingType] = useState<string>(initialProfile?.housingType || '월세');
-  const [householdType, setHouseholdType] = useState<string>(initialProfile?.householdType || '1인 가구');
-  const [householdRole, setHouseholdRole] = useState<string>(initialProfile?.householdRole || '세대원');
+  const [housingType, setHousingType] = useState<string>(initialProfile?.housingType || '');
+  const [householdType, setHouseholdType] = useState<string>(initialProfile?.householdType || '');
+  const [householdRole, setHouseholdRole] = useState<string>(initialProfile?.householdRole || '');
   // 관심사
   const [selectedInterests, setSelectedInterests] = useState<string[]>(
     initialProfile?.interests && initialProfile.interests.length > 0 
@@ -197,6 +197,7 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
                     backgroundSize: '14px'
                   }}
                 >
+                  <option value="">시/도 선택</option>
                   {REGION_DATA.map(r => (
                     <option key={r.province} value={r.province}>{r.province}</option>
                   ))}
@@ -214,6 +215,7 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
                     backgroundSize: '14px'
                   }}
                 >
+                  <option value="">시/군/구 선택</option>
                   {availableDistricts.map(d => (
                     <option key={d} value={d}>{d}</option>
                   ))}
@@ -240,6 +242,7 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
                     backgroundSize: '14px'
                   }}
                 >
+                  <option value="">직업 선택</option>
                   {JOB_OPTIONS.map(job => (
                     <option key={job.value} value={job.value}>{job.value}</option>
                   ))}
@@ -275,6 +278,7 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
                 onChange={e => setHousingType(e.target.value)}
                 className="w-full bg-white border border-slate-200/80 rounded-[14px] px-2 py-3 text-[12.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7]"
               >
+                <option value="">선택</option>
                 <option value="월세">월세</option>
                 <option value="전세">전세</option>
                 <option value="자가">자가</option>
@@ -289,6 +293,7 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
                 onChange={e => setHouseholdType(e.target.value)}
                 className="w-full bg-white border border-slate-200/80 rounded-[14px] px-2 py-3 text-[12.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7]"
               >
+                <option value="">선택</option>
                 <option value="1인 가구">1인 가구</option>
                 <option value="부모님 동거">부모님 동거</option>
               </select>
@@ -302,6 +307,7 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
                 onChange={e => setHouseholdRole(e.target.value)}
                 className="w-full bg-white border border-slate-200/80 rounded-[14px] px-2 py-3 text-[12.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7]"
               >
+                <option value="">선택</option>
                 <option value="세대주">세대주</option>
                 <option value="세대원">세대원</option>
               </select>
