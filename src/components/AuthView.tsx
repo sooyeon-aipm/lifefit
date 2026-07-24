@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Sparkles, Mail, Lock, ArrowRight, Smartphone, ShieldCheck } from 'lucide-react';
+import { Sparkles, Mail, Lock, ArrowRight, Smartphone, ShieldCheck, Loader2 } from 'lucide-react';
+import { supabase, getKoreanErrorMessage } from '../lib/supabase';
 
 interface AuthViewProps {
-  onLoginSuccess: (userName: string) => void;
+  onLoginSuccess: (userName: string, email?: string) => void;
 }
 
 export default function AuthView({ onLoginSuccess }: AuthViewProps) {
@@ -11,21 +12,84 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleAuthSubmit = (e: React.FormEvent) => {
+  // 이메일 형식 간단 검증 함수
+  const isValidEmailFormat = (emailStr: string) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailStr);
+  };
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
+    setError('');
+
+    // 1. 유효성 검사 (클라이언트 측 1차 검증)
+    if (!email.trim() || !password.trim()) {
       setError('이메일과 비밀번호를 모두 입력해주세요.');
       return;
     }
-    if (isSignUp && !name) {
+
+    if (!isValidEmailFormat(email.trim())) {
+      setError('올바른 이메일 형식이 아닙니다. (예: user@example.com)');
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('비밀번호는 최소 6자 이상이어야 합니다.');
+      return;
+    }
+
+    if (isSignUp && !name.trim()) {
       setError('이름을 입력해주세요.');
       return;
     }
 
-    // 가상 로그인/회원가입 처리
-    const finalName = name || email.split('@')[0] || '김민준';
-    onLoginSuccess(finalName);
+    setLoading(true);
+
+    try {
+      if (isSignUp) {
+        // 회원가입
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password: password,
+          options: {
+            data: {
+              name: name.trim(),
+            },
+          },
+        });
+
+        if (signUpError) {
+          setError(getKoreanErrorMessage(signUpError));
+          setLoading(false);
+          return;
+        }
+
+        // 회원가입 성공 처리
+        const userName = data.user?.user_metadata?.name || name.trim() || email.split('@')[0];
+        onLoginSuccess(userName, email.trim());
+      } else {
+        // 로그인
+        const { data, error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password: password,
+        });
+
+        if (signInError) {
+          setError(getKoreanErrorMessage(signInError));
+          setLoading(false);
+          return;
+        }
+
+        // 로그인 성공 처리
+        const userName = data.user?.user_metadata?.name || email.split('@')[0];
+        onLoginSuccess(userName, email.trim());
+      }
+    } catch (err: any) {
+      setError('인증 처리 도중 오류가 발생했습니다.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSocialLogin = (platform: string) => {
@@ -77,6 +141,7 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full bg-[#FAFBFD] border border-slate-100 rounded-xl px-3.5 py-2.5 text-[12.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] focus:bg-white"
+                  disabled={loading}
                 />
               </div>
             </div>
@@ -92,12 +157,13 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-[#FAFBFD] border border-slate-100 rounded-xl px-3.5 py-2.5 text-[12.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] focus:bg-white"
                 required
+                disabled={loading}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-[800] text-slate-400 mb-1">비밀번호</label>
+            <label className="block text-[11px] font-[800] text-slate-400 mb-1">비밀번호 (6자 이상)</label>
             <div className="relative">
               <input
                 type="password"
@@ -106,6 +172,7 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full bg-[#FAFBFD] border border-slate-100 rounded-xl px-3.5 py-2.5 text-[12.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] focus:bg-white"
                 required
+                disabled={loading}
               />
             </div>
           </div>
@@ -113,10 +180,20 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
           {/* Submit Button */}
           <button
             type="submit"
-            className="w-full py-3.5 bg-[#4F7CF7] hover:bg-[#3B66DF] text-white text-[14px] font-[850] rounded-xl flex items-center justify-center gap-1.5 transition-premium active-scale shadow-custom-md mt-5 cursor-pointer"
+            disabled={loading}
+            className="w-full py-3.5 bg-[#4F7CF7] hover:bg-[#3B66DF] disabled:bg-[#94A3B8] text-white text-[14px] font-[850] rounded-xl flex items-center justify-center gap-1.5 transition-premium active-scale shadow-custom-md mt-5 cursor-pointer"
           >
-            {isSignUp ? '계정 만들기' : '이메일로 계속하기'}
-            <ArrowRight className="w-4 h-4" />
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>처리 중...</span>
+              </>
+            ) : (
+              <>
+                {isSignUp ? '계정 만들기' : '이메일로 계속하기'}
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
         </form>
 
@@ -133,12 +210,14 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
         {/* Social Buttons */}
         <div className="grid grid-cols-2 gap-2.5">
           <button
+            type="button"
             onClick={() => handleSocialLogin('kakao')}
             className="py-2.5 bg-[#FEE500] hover:bg-[#F0D600] text-[#191919] text-[12px] font-extrabold rounded-xl flex items-center justify-center gap-1.5 transition-premium active-scale cursor-pointer"
           >
             <span className="text-[13px]">💬</span> 카카오톡
           </button>
           <button
+            type="button"
             onClick={() => handleSocialLogin('naver')}
             className="py-2.5 bg-[#03C75A] hover:bg-[#02A64B] text-white text-[12px] font-extrabold rounded-xl flex items-center justify-center gap-1.5 transition-premium active-scale cursor-pointer"
           >
@@ -150,6 +229,7 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
         <div className="mt-6 text-center text-[12.5px] font-[600] text-slate-500">
           {isSignUp ? '이미 계정이 있으신가요?' : '처음 방문하셨나요?'}
           <button
+            type="button"
             onClick={() => {
               setIsSignUp(!isSignUp);
               setError('');
@@ -163,8 +243,9 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
 
       <p className="mt-8 text-[11.5px] text-slate-400 font-semibold flex items-center gap-1.5">
         <ShieldCheck className="w-4 h-4 text-emerald-500" />
-        보안 가상 간편 가입 환경이 제공되고 있습니다.
+        Supabase 보안 인증 환경이 연동되어 있습니다.
       </p>
     </div>
   );
 }
+

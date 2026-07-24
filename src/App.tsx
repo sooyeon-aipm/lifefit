@@ -9,6 +9,16 @@ import AuthView from './components/AuthView';
 import { UserProfile, Policy, AppliedPolicy, PushNotification } from './types';
 import { POLICIES } from './data/policies';
 import { Home, Bookmark, User, Bell, X, Sparkles, Calendar, Settings } from 'lucide-react';
+import { 
+  supabase, 
+  fetchUserProfile, 
+  upsertUserProfile, 
+  fetchUserScraps, 
+  toggleUserScrap, 
+  fetchUserApplications, 
+  saveUserApplication, 
+  deleteUserApplication 
+} from './lib/supabase';
 
 export default function App() {
   // 1. Core State
@@ -31,50 +41,67 @@ export default function App() {
   const [notifications, setNotifications] = useState<PushNotification[]>([]);
   const [activeBannerNotification, setActiveBannerNotification] = useState<PushNotification | null>(null);
 
-  // 2. Local Storage Sync (Mount)
-  useEffect(() => {
-    const savedLogin = localStorage.getItem('lifefit_logged_in');
-    if (savedLogin === 'true') {
-      setIsLoggedIn(true);
+  // 2. Supabase DB & Auth Sync
+  const loadUserData = async (userId: string, userNameDefault: string) => {
+    // 1) DB 프로필 불러오기
+    const dbProfile = await fetchUserProfile(userId);
+    if (dbProfile) {
+      setProfile(dbProfile);
+      localStorage.setItem('lifefit_profile', JSON.stringify(dbProfile));
+    } else {
+      const defaultProf: UserProfile = {
+        name: userNameDefault,
+        birthDate: '2001-01-01',
+        age: 25,
+        regionProvince: '서울특별시',
+        regionDistrict: '관악구',
+        jobStatus: '취준생',
+        incomeRange: 90,
+        housingType: '월세',
+        householdType: '1인 가구',
+        householdRole: '세대원',
+        interests: ['취업', '교육', '교통']
+      };
+      setProfile(defaultProf);
+      localStorage.setItem('lifefit_profile', JSON.stringify(defaultProf));
+      await upsertUserProfile(userId, defaultProf);
     }
 
-    const savedProfile = localStorage.getItem('lifefit_profile');
-    if (savedProfile) {
-      const parsed = JSON.parse(savedProfile);
-      if (parsed.name === '김수연') {
-        const migrated: UserProfile = {
-          name: '김민준',
-          birthDate: '2001-01-01',
-          age: 25,
-          regionProvince: '서울특별시',
-          regionDistrict: '관악구',
-          jobStatus: '취준생',
-          incomeRange: 90,
-          housingType: '월세',
-          householdType: '1인 가구',
-          interests: ['취업', '교육', '교통']
-        };
-        setProfile(migrated);
-        localStorage.setItem('lifefit_profile', JSON.stringify(migrated));
-      } else {
-        setProfile(parsed);
-      }
-      if (savedLogin === 'true') {
+    // 2) DB 스크랩 목록 불러오기
+    const dbScraps = await fetchUserScraps(userId);
+    setScrappedPolicyIds(dbScraps);
+    localStorage.setItem('lifefit_scraps', JSON.stringify(dbScraps));
+
+    // 3) DB 신청 내역 불러오기
+    const dbApps = await fetchUserApplications(userId);
+    setAppliedPolicies(dbApps);
+    localStorage.setItem('lifefit_applications', JSON.stringify(dbApps));
+  };
+
+  useEffect(() => {
+    // Supabase 현재 세션 가져오기 (새로고침 시 로그인 유지)
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        setIsLoggedIn(true);
+        localStorage.setItem('lifefit_logged_in', 'true');
+        const userName = session.user.user_metadata?.name || session.user.email?.split('@')[0] || '사용자';
+        loadUserData(session.user.id, userName);
         setActiveTab('home');
       }
-    } else {
-      setActiveTab('profile');
-    }
-    
-    const savedScraps = localStorage.getItem('lifefit_scraps');
-    if (savedScraps) {
-      setScrappedPolicyIds(JSON.parse(savedScraps));
-    }
+    });
 
-    const savedApplications = localStorage.getItem('lifefit_applications');
-    if (savedApplications) {
-      setAppliedPolicies(JSON.parse(savedApplications));
-    }
+    // Supabase auth 상태 변화 감지 리스너
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (session?.user) {
+        setIsLoggedIn(true);
+        localStorage.setItem('lifefit_logged_in', 'true');
+        const userName = session.user.user_metadata?.name || session.user.email?.split('@')[0] || '사용자';
+        loadUserData(session.user.id, userName);
+      } else {
+        setIsLoggedIn(false);
+        localStorage.removeItem('lifefit_logged_in');
+      }
+    });
 
     const savedNotificationSettings = localStorage.getItem('lifefit_notification_settings');
     if (savedNotificationSettings) {
@@ -85,18 +112,29 @@ export default function App() {
     if (savedNotifications) {
       setNotifications(JSON.parse(savedNotifications));
     }
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
-  // 3. State Change Triggering Local Storage Updates
-  const handleUpdateProfile = (newProfile: UserProfile) => {
+  // 3. DB & Local State Handlers
+  const handleUpdateProfile = async (newProfile: UserProfile) => {
     setProfile(newProfile);
     localStorage.setItem('lifefit_profile', JSON.stringify(newProfile));
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+      await upsertUserProfile(session.user.id, newProfile);
+    }
   };
 
-  const handleToggleScrap = (policyId: string) => {
+  const handleToggleScrap = async (policyId: string) => {
+    const isCurrentlyScrapped = scrappedPolicyIds.includes(policyId);
     let updated;
     let isAdded = false;
-    if (scrappedPolicyIds.includes(policyId)) {
+
+    if (isCurrentlyScrapped) {
       updated = scrappedPolicyIds.filter(id => id !== policyId);
     } else {
       updated = [...scrappedPolicyIds, policyId];
@@ -105,7 +143,11 @@ export default function App() {
     setScrappedPolicyIds(updated);
     localStorage.setItem('lifefit_scraps', JSON.stringify(updated));
 
-    // 스크랩 등록 시 캘린더 알림 자동 ON 설정 처리 (PRD 정책 만족)
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+      await toggleUserScrap(session.user.id, policyId, isCurrentlyScrapped);
+    }
+
     if (isAdded) {
       if (!activeNotificationIds.includes(policyId)) {
         const updatedNotiIds = [...activeNotificationIds, policyId];
@@ -119,25 +161,31 @@ export default function App() {
   };
 
   // 신청 완료 파이프라인 추가 (상세 복귀 등에서 연동)
-  const handleAddApplication = (policyId: string) => {
+  const handleAddApplication = async (policyId: string) => {
     if (appliedPolicies.some(ap => ap.policyId === policyId)) {
       triggerToast('이미 신청 완료 및 관리 상태에 있는 정책입니다.');
       return;
     }
     const newApp: AppliedPolicy = {
       policyId,
-      appliedAt: new Date().toISOString(),
+      appliedAt: new Date().toISOString().split('T')[0],
       status: '신청 완료',
       memo: ''
     };
     const updated = [...appliedPolicies, newApp];
     setAppliedPolicies(updated);
     localStorage.setItem('lifefit_applications', JSON.stringify(updated));
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+      await saveUserApplication(session.user.id, policyId, '신청 완료', '');
+    }
+
     triggerToast('🎉 내 보관함의 혜택 관리 탭에 안전하게 연동되었습니다!');
   };
 
   // 신청 상태 변경 (심사중 / 수혜중 등)
-  const handleUpdateAppliedStatus = (policyId: string, status: AppliedPolicy['status']) => {
+  const handleUpdateAppliedStatus = async (policyId: string, status: AppliedPolicy['status']) => {
     const updated = appliedPolicies.map(ap => {
       if (ap.policyId === policyId) {
         return { ...ap, status };
@@ -146,11 +194,18 @@ export default function App() {
     });
     setAppliedPolicies(updated);
     localStorage.setItem('lifefit_applications', JSON.stringify(updated));
+
+    const targetApp = updated.find(ap => ap.policyId === policyId);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user && targetApp) {
+      await saveUserApplication(session.user.id, policyId, status, targetApp.memo);
+    }
+
     triggerToast(`🛠️ 신청 혜택 상태가 [${status}]로 안전하게 저장되었습니다.`);
   };
 
   // 신청 혜택 메모 수정
-  const handleUpdateAppliedMemo = (policyId: string, memo: string) => {
+  const handleUpdateAppliedMemo = async (policyId: string, memo: string) => {
     const updated = appliedPolicies.map(ap => {
       if (ap.policyId === policyId) {
         return { ...ap, memo };
@@ -159,20 +214,35 @@ export default function App() {
     });
     setAppliedPolicies(updated);
     localStorage.setItem('lifefit_applications', JSON.stringify(updated));
+
+    const targetApp = updated.find(ap => ap.policyId === policyId);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user && targetApp) {
+      await saveUserApplication(session.user.id, policyId, targetApp.status, memo);
+    }
+
     triggerToast('📝 메모가 저장되었습니다.');
   };
 
   // 신청 완료 내역 취소 및 스크랩 상태로 복원 원복 (PRD 요구사항)
-  const handleCancelApplication = (policyId: string) => {
+  const handleCancelApplication = async (policyId: string) => {
     const updatedApps = appliedPolicies.filter(ap => ap.policyId !== policyId);
     setAppliedPolicies(updatedApps);
     localStorage.setItem('lifefit_applications', JSON.stringify(updatedApps));
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+      await deleteUserApplication(session.user.id, policyId);
+    }
 
     // 관심 혜택 스크랩 상태로 자동 복원
     if (!scrappedPolicyIds.includes(policyId)) {
       const updatedScraps = [...scrappedPolicyIds, policyId];
       setScrappedPolicyIds(updatedScraps);
       localStorage.setItem('lifefit_scraps', JSON.stringify(updatedScraps));
+      if (session?.user) {
+        await toggleUserScrap(session.user.id, policyId, false);
+      }
     }
     triggerToast('↩️ 신청 내역이 삭제되었으며, 해당 공고는 관심 혜택으로 자동 원복되었습니다.');
   };
@@ -255,17 +325,47 @@ export default function App() {
     return POLICIES.filter(p => p.id !== currentPolicy.id && p.category === currentPolicy.category);
   };
 
-  // 7.5. 로그인 성공 처리 (IA의 회원가입 및 로그인 단계)
-  const handleLoginSuccess = (userName: string) => {
+  // 7.5. 로그인 성공 처리 (Supabase Auth 연동)
+  const handleLoginSuccess = (userName: string, email?: string) => {
     setIsLoggedIn(true);
     localStorage.setItem('lifefit_logged_in', 'true');
-    triggerToast(`👋 어서오세요, ${userName}님! 간편 로그인이 승인되었습니다.`);
-    if (!profile) {
-      // 프로필이 없을 땐 온보딩 탭
-      setActiveTab('profile');
+    triggerToast(`👋 반가워요, ${userName}님!`);
+
+    const savedProfile = localStorage.getItem('lifefit_profile');
+    if (savedProfile) {
+      const parsed = JSON.parse(savedProfile);
+      const updated = { ...parsed, name: userName || parsed.name };
+      setProfile(updated);
+      localStorage.setItem('lifefit_profile', JSON.stringify(updated));
     } else {
-      setActiveTab('home');
+      const initialProf: UserProfile = {
+        name: userName,
+        birthDate: '2001-01-01',
+        age: 25,
+        regionProvince: '서울특별시',
+        regionDistrict: '관악구',
+        jobStatus: '취준생',
+        incomeRange: 90,
+        housingType: '월세',
+        householdType: '1인 가구',
+        interests: ['취업', '교육', '교통']
+      };
+      setProfile(initialProf);
+      localStorage.setItem('lifefit_profile', JSON.stringify(initialProf));
     }
+    setActiveTab('home');
+  };
+
+  // 로그아웃 처리
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch (e) {
+      console.error(e);
+    }
+    setIsLoggedIn(false);
+    localStorage.removeItem('lifefit_logged_in');
+    triggerToast('👋 안전하게 로그아웃되었습니다.');
   };
 
   // 8. 미통보 초기화 방지 및 리로드
@@ -412,6 +512,7 @@ export default function App() {
                   onUpdateAppliedMemo={handleUpdateAppliedMemo}
                   onCancelApplication={handleCancelApplication}
                   onSelectPolicy={(p) => setSelectedPolicy(p)}
+                  onLogout={handleLogout}
                 />
               ) : (
                 /* 프로필 정보 입력 온보딩 (IA: 프로필 정보 입력 온보딩) */

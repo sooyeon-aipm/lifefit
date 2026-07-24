@@ -17,6 +17,7 @@ interface MyPageViewProps {
   onUpdateAppliedMemo: (policyId: string, memo: string) => void;
   onCancelApplication: (policyId: string) => void;
   onSelectPolicy: (policy: Policy) => void;
+  onLogout?: () => void;
 }
 
 const REGIONS = [
@@ -56,7 +57,8 @@ export default function MyPageView({
   onUpdateAppliedStatus,
   onUpdateAppliedMemo,
   onCancelApplication,
-  onSelectPolicy
+  onSelectPolicy,
+  onLogout
 }: MyPageViewProps) {
   // 메인 서브 탭 상태 (스크랩 관리, 신청 내역 두 개 기능 노출)
   const [activeSubTab, setActiveSubTab] = useState<'scrap' | 'apply'>('scrap');
@@ -73,6 +75,7 @@ export default function MyPageView({
   const [income, setIncome] = useState<string>(profile.incomeRange ? String(profile.incomeRange) : '');
   const [housing, setHousing] = useState<UserProfile['housingType']>(profile.housingType);
   const [household, setHousehold] = useState<UserProfile['householdType']>(profile.householdType);
+  const [householdRole, setHouseholdRole] = useState<string>(profile.householdRole || '세대원');
   const [selectedInterests, setSelectedInterests] = useState<string[]>(profile.interests || []);
 
   // 2. 스크랩 및 신청 관리용 로컬 편집 상태
@@ -123,6 +126,7 @@ export default function MyPageView({
       incomeRange: income ? Number(income) : 0,
       housingType: housing,
       householdType: household,
+      householdRole: householdRole,
       interests: selectedInterests
     };
 
@@ -181,24 +185,35 @@ export default function MyPageView({
               </span>
             </div>
           </div>
-          <button
-            onClick={() => {
-              setName(profile.name);
-              setBirthDate(profile.birthDate);
-              setProvince(profile.regionProvince);
-              setDistrict(profile.regionDistrict);
-              setJobStatus(profile.jobStatus);
-              setIncome(profile.incomeRange ? String(profile.incomeRange) : '');
-              setHousing(profile.housingType);
-              setHousehold(profile.householdType);
-              setSelectedInterests(profile.interests || []);
-              setShowEditProfileModal(true);
-            }}
-            className="flex items-center gap-1.5 px-3 py-2 bg-[#EDF4FF] hover:bg-[#DCE7FF] text-[#4F7CF7] text-[11.5px] font-extrabold rounded-xl transition-all cursor-pointer"
-          >
-            <FileEdit className="w-3.5 h-3.5" />
-            프로필 편집
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setName(profile.name);
+                setBirthDate(profile.birthDate);
+                setProvince(profile.regionProvince);
+                setDistrict(profile.regionDistrict);
+                setJobStatus(profile.jobStatus);
+                setIncome(profile.incomeRange ? String(profile.incomeRange) : '');
+                setHousing(profile.housingType);
+                setHousehold(profile.householdType);
+                setHouseholdRole(profile.householdRole || '세대원');
+                setSelectedInterests(profile.interests || []);
+                setShowEditProfileModal(true);
+              }}
+              className="flex items-center gap-1.5 px-3 py-2 bg-[#EDF4FF] hover:bg-[#DCE7FF] text-[#4F7CF7] text-[11.5px] font-extrabold rounded-xl transition-all cursor-pointer"
+            >
+              <FileEdit className="w-3.5 h-3.5" />
+              편집
+            </button>
+            {onLogout && (
+              <button
+                onClick={onLogout}
+                className="px-3 py-2 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-[11.5px] font-extrabold rounded-xl transition-all cursor-pointer"
+              >
+                로그아웃
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -558,7 +573,7 @@ export default function MyPageView({
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-400 mb-1 flex items-center gap-0.5">
-                    <Wallet className="w-3 h-3" /> 월 평균 소득
+                    <Wallet className="w-3 h-3" /> 월 평균 소득 (세전)
                   </label>
                   <div className="relative">
                     <input
@@ -573,14 +588,14 @@ export default function MyPageView({
                 </div>
               </div>
 
-              {/* Housing & Household */}
-              <div className="grid grid-cols-2 gap-3 text-[13px] font-semibold">
+              {/* Housing, Household & Household Role */}
+              <div className="grid grid-cols-3 gap-2 text-[12px] font-semibold">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-400 mb-1">주거 형태</label>
                   <select
                     value={housing}
                     onChange={e => setHousing(e.target.value as UserProfile['housingType'])}
-                    className="w-full bg-slate-50/50 border border-slate-100 rounded-xl px-2.5 py-2 text-slate-800 focus:outline-none"
+                    className="w-full bg-slate-50/50 border border-slate-100 rounded-xl px-1.5 py-2 text-slate-800 focus:outline-none"
                   >
                     <option value="">선택 안 함</option>
                     <option value="월세">월세</option>
@@ -593,11 +608,22 @@ export default function MyPageView({
                   <select
                     value={household}
                     onChange={e => setHousehold(e.target.value as UserProfile['householdType'])}
-                    className="w-full bg-slate-50/50 border border-slate-100 rounded-xl px-2.5 py-2 text-slate-800 focus:outline-none"
+                    className="w-full bg-slate-50/50 border border-slate-100 rounded-xl px-1.5 py-2 text-slate-800 focus:outline-none"
                   >
                     <option value="">선택 안 함</option>
                     <option value="1인 가구">1인 가구</option>
                     <option value="부모님 동거">부모님 동거</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 mb-1">세대 지위</label>
+                  <select
+                    value={householdRole}
+                    onChange={e => setHouseholdRole(e.target.value)}
+                    className="w-full bg-slate-50/50 border border-slate-100 rounded-xl px-1.5 py-2 text-slate-800 focus:outline-none"
+                  >
+                    <option value="세대주">세대주</option>
+                    <option value="세대원">세대원</option>
                   </select>
                 </div>
               </div>

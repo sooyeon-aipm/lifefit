@@ -211,6 +211,7 @@ export const POLICIES: Policy[] = [
 export function diagnosePolicy(policy: Policy, profile: {
   age: number;
   regionProvince: string;
+  regionDistrict?: string;
   jobStatus: string;
   incomeRange: number;
 }) {

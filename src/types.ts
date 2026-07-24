@@ -5,9 +5,10 @@ export interface UserProfile {
   regionProvince: string; // 서울특별시, 경기도, 부산광역시 등
   regionDistrict: string; // 관악구, 수원시 등
   jobStatus: string; // 직업 상태 (취업준비생, 직장인, 대학생/대학원생, 청년창업가, 프리랜서 등)
-  incomeRange: number; // 월 소득 (만원 단위, 0이면 미입력)
+  incomeRange: number; // 월 평균 소득 (세전, 만원 단위, 0이면 미입력)
   housingType: string; // 월세, 전세, 자가 등
   householdType: string; // 1인 가구, 부모님 동거 등
+  householdRole?: string; // 세대주, 세대원
   interests: string[]; // 주거, 금융, 취업, 문화 등
 }
 
