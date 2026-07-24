@@ -18,9 +18,9 @@ export default defineConfig(() => {
     server: {
       proxy: {
         '/api/potens': {
-          target: 'https://api.openai.com/v1',
+          target: 'https://ai.potens.ai',
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api\/potens/, ''),
+          rewrite: (path) => path.replace(/^\/api\/potens/, '/api'),
         },
       },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
