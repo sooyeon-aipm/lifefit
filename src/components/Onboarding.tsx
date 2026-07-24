@@ -257,7 +257,7 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
               <div className="relative">
                 <input
                   type="number"
-                  placeholder="예: 200"
+                  placeholder="200"
                   value={incomeVal}
                   onChange={e => setIncomeVal(e.target.value)}
                   className="w-full bg-white border border-slate-200/80 rounded-[14px] pl-3 pr-8 py-3 text-[13.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium"

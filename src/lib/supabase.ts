@@ -2,30 +2,29 @@
 import { createClient } from '@supabase/supabase-js';
 import { UserProfile, AppliedPolicy } from '../types';
 
+const DEFAULT_SUPABASE_URL = 'https://wgbznwgtayojflwuazrt.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_BA0jK8qdM99-Epy6muD_4w_nZ8RY89t';
+
 const getEnvVar = (key: string): string => {
   try {
     if (key === 'VITE_SUPABASE_URL') {
-      return import.meta.env.VITE_SUPABASE_URL || (typeof process !== 'undefined' ? (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL) : '') || '';
+      return import.meta.env.VITE_SUPABASE_URL || (typeof process !== 'undefined' ? (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL) : '') || DEFAULT_SUPABASE_URL;
     }
     if (key === 'VITE_SUPABASE_ANON_KEY') {
-      return import.meta.env.VITE_SUPABASE_ANON_KEY || (typeof process !== 'undefined' ? (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY) : '') || '';
+      return import.meta.env.VITE_SUPABASE_ANON_KEY || (typeof process !== 'undefined' ? (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY) : '') || DEFAULT_SUPABASE_ANON_KEY;
     }
   } catch (e) {
     // fallback
   }
-  return '';
+  return key === 'VITE_SUPABASE_URL' ? DEFAULT_SUPABASE_URL : DEFAULT_SUPABASE_ANON_KEY;
 };
 
 const supabaseUrl = getEnvVar('VITE_SUPABASE_URL');
 const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY');
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  console.warn('Supabase URL 또는 Anon Key가 설정되지 않았습니다. .env 파일을 확인해 주세요.');
-}
-
 export const supabase = createClient(
-  supabaseUrl || 'https://placeholder.supabase.co',
-  supabaseAnonKey || 'placeholder-key'
+  supabaseUrl,
+  supabaseAnonKey
 );
 
 /**
