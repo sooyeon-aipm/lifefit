@@ -75,14 +75,15 @@ export default function AIChatModal({ isOpen, onClose, profile }: AIChatModalPro
       };
 
       setMessages(prev => [...prev, aiMsg]);
-    } catch (err) {
-      console.error('AIChatModal Error:', err);
+    } catch (err: any) {
+      console.error('AIChatModal Potens API Error:', err);
+      const detailMsg = err?.message ? ` (${err.message})` : '';
       setMessages(prev => [
         ...prev,
         {
           id: `err-${Date.now()}`,
           sender: 'ai',
-          text: '죄송합니다. 답변을 생성하는 도중 오류가 발생했습니다. 잠시 후 다시 질문해 주세요.',
+          text: `⚠️ Potens API 답변 생성 도중 오류가 발생했습니다.${detailMsg}\n인터넷 연결 및 API 키 권한 상태를 확인해 주세요.`,
           timestamp: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
         }
       ]);
