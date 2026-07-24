@@ -114,18 +114,18 @@ export default function CalendarView({
     <div className="flex-1 bg-[#F8FAFC] pb-24 flex flex-col animate-[fadeUp_0.35s_cubic-bezier(0.16,1,0.3,1)_forwards]">
       {/* Upper Navigation Header */}
       <div className="px-5 pt-4 pb-2 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <h2 className="text-[19px] font-[800] text-slate-900 tracking-tight flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-[#4F7CF7] stroke-[2.4]" /> 캘린더
-          </h2>
-          <button 
-            onClick={() => setShowNotiConfigModal(true)}
-            className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-500 cursor-pointer transition-colors flex items-center justify-center"
-            title="알림 설정 및 스크랩 뱃지"
-          >
-            <Settings className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <h2 className="text-[19px] font-[800] text-slate-900 tracking-tight flex items-center gap-2">
+          <Calendar className="w-5 h-5 text-[#4F7CF7] stroke-[2.4]" /> 캘린더
+        </h2>
+
+        <button 
+          onClick={() => setShowNotiConfigModal(true)}
+          className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-[#EDF4FF] text-slate-700 hover:text-[#4F7CF7] cursor-pointer transition-all flex items-center gap-1.5 text-[12px] font-[800] border border-slate-200/60 active-scale"
+          title="알림 설정"
+        >
+          <span>🔔</span>
+          <span>알림설정</span>
+        </button>
       </div>
 
       {/* 2. Calendar Core Body */}
