@@ -151,7 +151,7 @@ export const POLICIES: Policy[] = [
     ddayDate: '2026-08-31',
     startDate: '2026-03-28',
     applicationPeriod: '2026.03.28 ~ 2026.08.31',
-    officialUrl: 'https://www.interpark.com', // 혹은 예스24
+    officialUrl: 'https://youthculturepass.or.kr/', // 청년문화예술패스 공식 누리집
     agencyName: '문화체육관광부 / 한국문화예술위원회',
     minAge: 19,
     maxAge: 24, // 사회 초년생 위주 혜택 확대
