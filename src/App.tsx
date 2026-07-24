@@ -49,22 +49,10 @@ export default function App() {
       setProfile(dbProfile);
       localStorage.setItem('lifefit_profile', JSON.stringify(dbProfile));
     } else {
-      const defaultProf: UserProfile = {
-        name: userNameDefault,
-        birthDate: '2001-01-01',
-        age: 25,
-        regionProvince: '서울특별시',
-        regionDistrict: '관악구',
-        jobStatus: '취준생',
-        incomeRange: 90,
-        housingType: '월세',
-        householdType: '1인 가구',
-        householdRole: '세대원',
-        interests: ['취업', '교육', '교통']
-      };
-      setProfile(defaultProf);
-      localStorage.setItem('lifefit_profile', JSON.stringify(defaultProf));
-      await upsertUserProfile(userId, defaultProf);
+      // 신규 사용자인 경우 프로필을 비우고 온보딩 화면으로 유도
+      setProfile(null);
+      localStorage.removeItem('lifefit_profile');
+      setActiveTab('profile');
     }
 
     // 2) DB 스크랩 목록 불러오기
@@ -325,35 +313,29 @@ export default function App() {
     return POLICIES.filter(p => p.id !== currentPolicy.id && p.category === currentPolicy.category);
   };
 
-  // 7.5. 로그인 성공 처리 (Supabase Auth 연동)
-  const handleLoginSuccess = (userName: string, email?: string) => {
+  // 7.5. 로그인 / 회원가입 성공 처리 (Supabase Auth 연동)
+  const handleLoginSuccess = (userName: string, email?: string, isSignUp?: boolean) => {
     setIsLoggedIn(true);
     localStorage.setItem('lifefit_logged_in', 'true');
-    triggerToast(`👋 반가워요, ${userName}님!`);
 
-    const savedProfile = localStorage.getItem('lifefit_profile');
-    if (savedProfile) {
-      const parsed = JSON.parse(savedProfile);
-      const updated = { ...parsed, name: userName || parsed.name };
-      setProfile(updated);
-      localStorage.setItem('lifefit_profile', JSON.stringify(updated));
+    if (isSignUp) {
+      // 신규 회원가입 유저는 기존 프로필을 지우고 온보딩 입력 탭('profile')으로 연결
+      setProfile(null);
+      localStorage.removeItem('lifefit_profile');
+      setActiveTab('profile');
+      triggerToast(`🎉 가입을 축하합니다, ${userName}님! 맞춤 혜택 진단을 위한 프로필을 입력해 주세요.`);
     } else {
-      const initialProf: UserProfile = {
-        name: userName,
-        birthDate: '2001-01-01',
-        age: 25,
-        regionProvince: '서울특별시',
-        regionDistrict: '관악구',
-        jobStatus: '취준생',
-        incomeRange: 90,
-        housingType: '월세',
-        householdType: '1인 가구',
-        interests: ['취업', '교육', '교통']
-      };
-      setProfile(initialProf);
-      localStorage.setItem('lifefit_profile', JSON.stringify(initialProf));
+      // 기존 로그인 유저
+      const savedProfile = localStorage.getItem('lifefit_profile');
+      if (savedProfile) {
+        const parsed = JSON.parse(savedProfile);
+        const updated = { ...parsed, name: userName || parsed.name };
+        setProfile(updated);
+        localStorage.setItem('lifefit_profile', JSON.stringify(updated));
+      }
+      setActiveTab('home');
+      triggerToast(`👋 반가워요, ${userName}님!`);
     }
-    setActiveTab('home');
   };
 
   // 로그아웃 처리

@@ -90,6 +90,7 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
       incomeRange: incomeVal,
       housingType: '월세',
       householdType: '1인 가구',
+      householdRole: '세대원',
       interests: selectedInterests
     };
 

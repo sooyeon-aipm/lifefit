@@ -3,7 +3,7 @@ import { Sparkles, Mail, Lock, ArrowRight, Smartphone, ShieldCheck, Loader2 } fr
 import { supabase, getKoreanErrorMessage } from '../lib/supabase';
 
 interface AuthViewProps {
-  onLoginSuccess: (userName: string, email?: string) => void;
+  onLoginSuccess: (userName: string, email?: string, isSignUp?: boolean) => void;
 }
 
 export default function AuthView({ onLoginSuccess }: AuthViewProps) {
@@ -66,9 +66,9 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
           return;
         }
 
-        // 회원가입 성공 처리
+        // 회원가입 성공 처리 -> isSignUp: true 전달
         const userName = data.user?.user_metadata?.name || name.trim() || email.split('@')[0];
-        onLoginSuccess(userName, email.trim());
+        onLoginSuccess(userName, email.trim(), true);
       } else {
         // 로그인
         const { data, error: signInError } = await supabase.auth.signInWithPassword({
@@ -83,9 +83,9 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
           return;
         }
 
-        // 로그인 성공 처리
+        // 로그인 성공 처리 -> isSignUp: false 전달
         const userName = data.user?.user_metadata?.name || email.split('@')[0];
-        onLoginSuccess(userName, email.trim());
+        onLoginSuccess(userName, email.trim(), false);
       }
     } catch (err: any) {
       console.error('[Supabase Auth 시스템 에러]:', err);
