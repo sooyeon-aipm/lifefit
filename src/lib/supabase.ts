@@ -39,7 +39,7 @@ export function getKoreanErrorMessage(error: any): string {
   const message = typeof error === 'string' ? error : (error.message || error.error_description || '');
 
   if (message.includes('Failed to fetch') || message.includes('NetworkError') || message.includes('fetch failed')) {
-    return '서버와 통신할 수 없습니다. 인터넷 연결 및 Supabase 환경변수(VITE_SUPABASE_URL) 설정을 확인해 주세요.';
+    return '서버 연결에 실패했습니다. 네트워크 상태를 확인하거나 잠시 후 다시 시도해 주세요.';
   }
   if (message.includes('Invalid login credentials') || message.includes('invalid_credentials')) {
     return '이메일 또는 비밀번호가 올바르지 않습니다.';
