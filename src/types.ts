@@ -25,6 +25,7 @@ export interface Policy {
   applicationPeriod: string; // 2026.07.01 ~ 2026.08.31
   officialUrl: string; // 실제 아웃링크 모사 주소
   agencyName: string; // 주관 기관 (예: 서울특별시, 국토교통부)
+  isLoan?: boolean; // 대출 상품 여부 (대출금액은 갚아야 하는 부채이므로 총 수혜 혜택 합산에서 제외)
   
   // 자격 요건 기준 정보
   minAge: number;

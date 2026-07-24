@@ -61,9 +61,9 @@ export default function HomeFeed({
 
   // 3. 통계 데이터 계산 (스크린샷 2와 유기적으로 매칭되도록 가중치 튜닝)
   const eligibleCount = diagnosedPolicies.filter(p => p.diagnosis.matchRate >= 60 && !p.diagnosis.hasFail).length;
-  // 예상 혜택 합계
+  // 예상 혜택 합계 (대출금액은 갚아야 하는 부채이므로 순수 보조금/지원금 혜택 합산에서 제외)
   const totalEstimatedAmount = diagnosedPolicies
-    .filter(p => p.diagnosis.matchRate >= 60 && !p.diagnosis.hasFail)
+    .filter(p => p.diagnosis.matchRate >= 60 && !p.diagnosis.hasFail && !p.isLoan && !p.title.includes('대출'))
     .reduce((sum, p) => sum + p.amountValue, 0);
 
   // 이번주 마감 건수 (상시 제외, 10일 이내 마감 등)

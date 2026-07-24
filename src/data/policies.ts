@@ -117,6 +117,7 @@ export const POLICIES: Policy[] = [
     applicationPeriod: '연중 상시 신청 가능 (예산 소진 시까지)',
     officialUrl: 'https://nhuf.molit.go.kr', // 주택도시기금
     agencyName: '국토교통부 / 주택도시보증공사',
+    isLoan: true, // 대출금액은 상환 의무가 있는 대출이므로 총 혜택 합산에서 제외
     minAge: 19,
     maxAge: 34,
     targetRegions: ['전국'],
