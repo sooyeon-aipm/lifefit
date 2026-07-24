@@ -22,8 +22,11 @@ export const supabase = createClient(
 export function getKoreanErrorMessage(error: any): string {
   if (!error) return '알 수 없는 오류가 발생했습니다.';
 
-  const message = error.message || error.error_description || '';
+  const message = typeof error === 'string' ? error : (error.message || error.error_description || '');
 
+  if (message.includes('Failed to fetch') || message.includes('NetworkError') || message.includes('fetch failed')) {
+    return '서버와 통신할 수 없습니다. 인터넷 연결 및 Supabase 환경변수(VITE_SUPABASE_URL) 설정을 확인해 주세요.';
+  }
   if (message.includes('Invalid login credentials') || message.includes('invalid_credentials')) {
     return '이메일 또는 비밀번호가 올바르지 않습니다.';
   }
@@ -41,6 +44,11 @@ export function getKoreanErrorMessage(error: any): string {
   }
   if (message.includes('Rate limit exceeded')) {
     return '시도 횟수가 너무 많습니다. 잠시 후 다시 시도해주세요.';
+  }
+
+  // 영문 에러 메시지가 그대로 출력되는 것을 방지
+  if (/^[A-Za-z0-9\s.,!?:;'"()-]+$/.test(message)) {
+    return '서버 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
   }
 
   return message || '인증 처리 중 오류가 발생했습니다.';
