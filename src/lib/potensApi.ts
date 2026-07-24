@@ -3,11 +3,12 @@ import { POLICIES } from '../data/policies';
 
 const POTENS_API_KEY = import.meta.env.VITE_POTENS_API_KEY || 'sk-C7bdVfZsmonDPXFfYTrQWCVb0ClXp67ezoxwLayhUljJXFh5';
 
-// Potens API 및 OpenAI 규격 호환 엔드포인트 후보
+// 프록시 및 외부 API 호환 엔드포인트 목록 (CORS 회피용 Vite proxy /api/potens 포함)
 const ENDPOINTS = [
+  '/api/potens/chat/completions',
+  'https://api.openai.com/v1/chat/completions',
   'https://api.potens.ai/v1/chat/completions',
-  'https://api.potens.co/v1/chat/completions',
-  'https://api.openai.com/v1/chat/completions'
+  'https://api.potens.co/v1/chat/completions'
 ];
 
 /**
