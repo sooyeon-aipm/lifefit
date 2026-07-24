@@ -6,6 +6,7 @@ import PolicyDetail from './components/PolicyDetail';
 import CalendarView from './components/CalendarView';
 import MyPageView from './components/MyPageView';
 import AuthView from './components/AuthView';
+import AIChatModal from './components/AIChatModal';
 import { UserProfile, Policy, AppliedPolicy, PushNotification } from './types';
 import { POLICIES } from './data/policies';
 import { Home, Bookmark, User, Bell, X, Sparkles, Calendar, Settings } from 'lucide-react';
@@ -32,10 +33,11 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'profile' | 'home' | 'calendar'>('profile');
   const [selectedPolicy, setSelectedPolicy] = useState<Policy | null>(null);
   
-  // Popups, Toasts & Virtual Notifications
+  // Popups, Toasts, Virtual Notifications & AI Chatbot
   const [toastMessage, setToastMessage] = useState<string>('');
   const [showIncomeQuickModal, setShowIncomeQuickModal] = useState(false);
   const [quickIncomeValue, setQuickIncomeValue] = useState('');
+  const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
   
   // 가상 푸시 알림 리스트 및 최신 활성 알림 배너
   const [notifications, setNotifications] = useState<PushNotification[]>([]);
@@ -572,7 +574,27 @@ export default function App() {
         </button>
       </div>
 
-      {/* 5. Elegant Toast Notification */}
+      {/* 5. Floating AI Chatbot Button */}
+      {isLoggedIn && (
+        <button
+          onClick={() => setIsChatOpen(true)}
+          className="absolute bottom-[86px] right-4 z-40 px-3.5 py-2.5 bg-gradient-to-r from-[#4F7CF7] to-[#3B66DF] text-white text-[12.5px] font-[850] rounded-full shadow-custom-md hover:shadow-lg flex items-center gap-2 transition-all active-scale cursor-pointer border border-white/30"
+        >
+          <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center">
+            <Sparkles className="w-3.5 h-3.5 text-white fill-white/20" />
+          </div>
+          <span>AI 비서</span>
+        </button>
+      )}
+
+      {/* 6. AIChatModal */}
+      <AIChatModal
+        isOpen={isChatOpen}
+        onClose={() => setIsChatOpen(false)}
+        profile={profile}
+      />
+
+      {/* 7. Elegant Toast Notification */}
       {toastMessage && (
         <div className="absolute bottom-[84px] left-1/2 -translate-x-1/2 z-[90] bg-slate-900/95 border border-slate-800 text-white px-5 py-3 rounded-[24px] text-[12.5px] font-[800] shadow-xl text-center backdrop-blur-md max-w-[85%] w-max animate-fade-up flex items-center justify-center gap-2">
           <span>{toastMessage}</span>
