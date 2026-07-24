@@ -305,8 +305,7 @@ export default function MyPageView({
               <div className="flex items-center gap-3">
                 <Coins className="w-5 h-5 text-yellow-300" />
                 <div>
-                  <span className="text-[11px] text-white/80 font-bold block">누적 수혜 확정액</span>
-                  <span className="text-[14px] font-[900] text-white tracking-tight">수혜 완료된 총 혜택금</span>
+                  <span className="text-[14px] font-[900] text-white tracking-tight">예상 최대 지원금</span>
                 </div>
               </div>
               <div className="text-right">
@@ -314,7 +313,7 @@ export default function MyPageView({
                   {totalBenefittedAmount ? `${(totalBenefittedAmount / 10000).toLocaleString()}만원` : '0원'}
                 </span>
                 <span className="text-[9.5px] text-emerald-100 font-semibold block mt-0.5">
-                  * '수혜 중' 선택 시 실시간 합산
+                  * 확정이 아닌 예상값
                 </span>
               </div>
             </div>
