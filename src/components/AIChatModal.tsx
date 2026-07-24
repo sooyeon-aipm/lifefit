@@ -153,9 +153,9 @@ export default function AIChatModal({ isOpen, onClose, profile }: AIChatModalPro
                       ? 'bg-[#4F7CF7] text-white rounded-br-none'
                       : 'bg-white text-slate-800 border border-slate-100 rounded-bl-none'
                   }`}
-                  style={{ whitespace: 'pre-line' }}
+                  style={{ whitespace: 'pre-wrap' }}
                 >
-                  {msg.text}
+                  {msg.text.replace(/\*\*/g, '')}
                 </div>
               </div>
               <span className="text-[10px] text-slate-400 font-[600] mt-1 px-1">
