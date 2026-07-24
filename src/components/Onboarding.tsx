@@ -38,13 +38,23 @@ const INTEREST_OPTIONS = [
 ];
 
 export default function Onboarding({ onComplete, initialProfile }: OnboardingProps) {
-  // 이름은 김민준 페르소나를 기본값으로 처리합니다.
-  const [name, setName] = useState(initialProfile?.name || '김민준');
+  // 성명
+  const [name, setName] = useState(initialProfile?.name || '');
+  // 생년월일 & 나이
+  const [birthDate, setBirthDate] = useState(initialProfile?.birthDate || '2001-01-01');
   const [ageInput, setAgeInput] = useState(initialProfile?.age ? String(initialProfile.age) : '25');
+  // 거주지역 2단계
   const [selectedProvince, setSelectedProvince] = useState(initialProfile?.regionProvince || '서울특별시');
   const [selectedDistrict, setSelectedDistrict] = useState(initialProfile?.regionDistrict || '관악구');
+  // 직업 구분
   const [selectedJob, setSelectedJob] = useState(initialProfile?.jobStatus || '취준생');
-  const [incomeVal, setIncomeVal] = useState(initialProfile?.incomeRange || 90);
+  // 월 평균 소득 (세전)
+  const [incomeVal, setIncomeVal] = useState<string>(initialProfile?.incomeRange ? String(initialProfile.incomeRange) : '90');
+  // 주거 형태, 가구 형태, 세대 지위
+  const [housingType, setHousingType] = useState<string>(initialProfile?.housingType || '월세');
+  const [householdType, setHouseholdType] = useState<string>(initialProfile?.householdType || '1인 가구');
+  const [householdRole, setHouseholdRole] = useState<string>(initialProfile?.householdRole || '세대원');
+  // 관심사
   const [selectedInterests, setSelectedInterests] = useState<string[]>(
     initialProfile?.interests && initialProfile.interests.length > 0 
       ? initialProfile.interests 
@@ -59,6 +69,22 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
     setSelectedDistrict(districts[0]);
   };
 
+  const handleBirthDateChange = (val: string) => {
+    setBirthDate(val);
+    if (val) {
+      const today = new Date();
+      const bDate = new Date(val);
+      let age = today.getFullYear() - bDate.getFullYear();
+      const m = today.getMonth() - bDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < bDate.getDate())) {
+        age--;
+      }
+      if (age >= 0) {
+        setAgeInput(String(age));
+      }
+    }
+  };
+
   const handleInterestToggle = (val: string) => {
     if (selectedInterests.includes(val)) {
       setSelectedInterests(selectedInterests.filter(t => t !== val));
@@ -67,7 +93,7 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
     }
   };
 
-  const isFormValid = ageInput.trim() !== '';
+  const isFormValid = name.trim() !== '' && ageInput.trim() !== '';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,21 +101,17 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
 
     const age = Number(ageInput);
 
-    const currentYear = new Date().getFullYear();
-    const birthYear = currentYear - age;
-    const birthDate = `${birthYear}-01-01`;
-
     const profile: UserProfile = {
-      name: name.trim(),
-      birthDate,
+      name: name.trim() || '사용자',
+      birthDate: birthDate || '2001-01-01',
       age,
       regionProvince: selectedProvince,
       regionDistrict: selectedDistrict,
       jobStatus: selectedJob,
-      incomeRange: incomeVal,
-      housingType: '월세',
-      householdType: '1인 가구',
-      householdRole: '세대원',
+      incomeRange: incomeVal ? Number(incomeVal) : 0,
+      housingType: housingType,
+      householdType: householdType,
+      householdRole: householdRole,
       interests: selectedInterests
     };
 
@@ -111,11 +133,55 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
 
       {/* Onboarding Input Card */}
       <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between">
-        <div className="bg-[#FAFBFD]/60 p-5 rounded-[24px] border border-slate-100 shadow-custom-sm space-y-5">
+        <div className="bg-[#FAFBFD]/60 p-5 rounded-[24px] border border-slate-100 shadow-custom-sm space-y-4">
           
-          {/* 1. Region (2-stage Province & District) */}
+          {/* 1. Name */}
           <div>
-            <label className="block text-[13.5px] font-[700] text-[#1E293B] mb-2">
+            <label className="block text-[13px] font-[700] text-[#1E293B] mb-1.5">
+              성명
+            </label>
+            <input
+              type="text"
+              placeholder="홍길동"
+              value={name}
+              onChange={e => setName(e.target.value)}
+              className="w-full bg-white border border-slate-200/80 rounded-[14px] px-3.5 py-3 text-[13.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium"
+              required
+            />
+          </div>
+
+          {/* 2. BirthDate & Age */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-[13px] font-[700] text-[#1E293B] mb-1.5">
+                생년월일
+              </label>
+              <input
+                type="date"
+                value={birthDate}
+                onChange={e => handleBirthDateChange(e.target.value)}
+                className="w-full bg-white border border-slate-200/80 rounded-[14px] px-3 py-3 text-[13px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-[13px] font-[700] text-[#1E293B] mb-1.5">
+                만 나이
+              </label>
+              <input
+                type="number"
+                placeholder="25"
+                value={ageInput}
+                onChange={e => setAgeInput(e.target.value)}
+                className="w-full bg-white border border-slate-200/80 rounded-[14px] px-3 py-3 text-[13.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium"
+                required
+              />
+            </div>
+          </div>
+
+          {/* 3. Region (2-stage Province & District) */}
+          <div>
+            <label className="block text-[13px] font-[700] text-[#1E293B] mb-1.5">
               거주지역 (시/도 및 시/군/구)
             </label>
             <div className="grid grid-cols-2 gap-2.5">
@@ -156,72 +222,95 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
             </div>
           </div>
 
-          {/* 2. Age */}
-          <div>
-            <label className="block text-[13.5px] font-[700] text-[#1E293B] mb-2">
-              나이 (만)
-            </label>
-            <input
-              type="number"
-              placeholder="예: 28"
-              value={ageInput}
-              onChange={e => setAgeInput(e.target.value)}
-              className="w-full bg-white border border-slate-200/80 rounded-[14px] px-4 py-3.5 text-[14.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium"
-              required
-            />
+          {/* 4. Job Status & Income */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-[13px] font-[700] text-[#1E293B] mb-1.5">
+                직업 구분
+              </label>
+              <div className="relative">
+                <select
+                  value={selectedJob}
+                  onChange={e => setSelectedJob(e.target.value)}
+                  className="w-full bg-white border border-slate-200/80 rounded-[14px] px-3 py-3 text-[13.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium appearance-none cursor-pointer"
+                  style={{
+                    backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231E293B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
+                    backgroundRepeat: 'no-repeat',
+                    backgroundPosition: 'right 12px center',
+                    backgroundSize: '14px'
+                  }}
+                >
+                  {JOB_OPTIONS.map(job => (
+                    <option key={job.value} value={job.value}>{job.value}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[13px] font-[700] text-[#1E293B] mb-1.5">
+                월 평균 소득 (세전)
+              </label>
+              <div className="relative">
+                <input
+                  type="number"
+                  placeholder="예: 200"
+                  value={incomeVal}
+                  onChange={e => setIncomeVal(e.target.value)}
+                  className="w-full bg-white border border-slate-200/80 rounded-[14px] pl-3 pr-8 py-3 text-[13.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11.5px] font-bold text-slate-400">만원</span>
+              </div>
+            </div>
           </div>
 
-          {/* 3. Job Status */}
-          <div>
-            <label className="block text-[13.5px] font-[700] text-[#1E293B] mb-2">
-              직업 상태
-            </label>
-            <div className="relative">
+          {/* 5. Housing, Household & Household Role */}
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="block text-[12px] font-[700] text-[#1E293B] mb-1.5">
+                주거 형태
+              </label>
               <select
-                value={selectedJob}
-                onChange={e => setSelectedJob(e.target.value)}
-                className="w-full bg-white border border-slate-200/80 rounded-[14px] px-4 py-3.5 text-[14.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium appearance-none cursor-pointer"
-                style={{
-                  backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231E293B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
-                  backgroundRepeat: 'no-repeat',
-                  backgroundPosition: 'right 16px center',
-                  backgroundSize: '16px'
-                }}
+                value={housingType}
+                onChange={e => setHousingType(e.target.value)}
+                className="w-full bg-white border border-slate-200/80 rounded-[14px] px-2 py-3 text-[12.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7]"
               >
-                {JOB_OPTIONS.map(job => (
-                  <option key={job.value} value={job.value}>{job.label}</option>
-                ))}
+                <option value="월세">월세</option>
+                <option value="전세">전세</option>
+                <option value="자가">자가</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[12px] font-[700] text-[#1E293B] mb-1.5">
+                가구 형태
+              </label>
+              <select
+                value={householdType}
+                onChange={e => setHouseholdType(e.target.value)}
+                className="w-full bg-white border border-slate-200/80 rounded-[14px] px-2 py-3 text-[12.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7]"
+              >
+                <option value="1인 가구">1인 가구</option>
+                <option value="부모님 동거">부모님 동거</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[12px] font-[700] text-[#1E293B] mb-1.5">
+                세대 지위
+              </label>
+              <select
+                value={householdRole}
+                onChange={e => setHouseholdRole(e.target.value)}
+                className="w-full bg-white border border-slate-200/80 rounded-[14px] px-2 py-3 text-[12.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7]"
+              >
+                <option value="세대주">세대주</option>
+                <option value="세대원">세대원</option>
               </select>
             </div>
           </div>
 
-          {/* 4. Income Segment */}
+          {/* 6. Multi-select Interest Chips */}
           <div>
-            <label className="block text-[13.5px] font-[700] text-[#1E293B] mb-2">
-              연소득 구간
-            </label>
-            <div className="relative">
-              <select
-                value={incomeVal}
-                onChange={e => setIncomeVal(Number(e.target.value))}
-                className="w-full bg-white border border-slate-200/80 rounded-[14px] px-4 py-3.5 text-[14.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium appearance-none cursor-pointer"
-                style={{
-                  backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231E293B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
-                  backgroundRepeat: 'no-repeat',
-                  backgroundPosition: 'right 16px center',
-                  backgroundSize: '16px'
-                }}
-              >
-                {INCOME_OPTIONS.map(inc => (
-                  <option key={inc.value} value={inc.value}>{inc.label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* 5. Multi-select Interest Chips (Precisely matching screenshot 1) */}
-          <div>
-            <label className="block text-[13.5px] font-[700] text-[#1E293B] mb-3">
+            <label className="block text-[13px] font-[700] text-[#1E293B] mb-2.5">
               관심사 선택 (다중 선택)
             </label>
             <div className="flex flex-wrap gap-2">
@@ -232,7 +321,7 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
                     key={opt.value}
                     type="button"
                     onClick={() => handleInterestToggle(opt.value)}
-                    className={`px-[13.5px] py-[10px] rounded-full text-[13px] font-[700] border transition-premium flex items-center gap-1 active-scale cursor-pointer ${
+                    className={`px-[12px] py-[8px] rounded-full text-[12.5px] font-[700] border transition-premium flex items-center gap-1 active-scale cursor-pointer ${
                       isSelected
                         ? 'bg-gradient-to-br from-[#EEF2FF] to-[#E2E8F0] border-[#4F7CF7] text-[#4F7CF7] shadow-sm font-extrabold ring-1 ring-[#4F7CF7]/20'
                         : 'bg-slate-50 border-slate-200 text-slate-400 hover:bg-slate-100 hover:text-slate-600'
