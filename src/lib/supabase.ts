@@ -34,6 +34,8 @@ export const supabase = createClient(
 export function getKoreanErrorMessage(error: any): string {
   if (!error) return '알 수 없는 오류가 발생했습니다.';
 
+  console.error('[Supabase 인증 상세 에러 로그]:', error);
+
   const message = typeof error === 'string' ? error : (error.message || error.error_description || '');
 
   if (message.includes('Failed to fetch') || message.includes('NetworkError') || message.includes('fetch failed')) {

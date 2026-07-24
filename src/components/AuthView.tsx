@@ -60,6 +60,7 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
         });
 
         if (signUpError) {
+          console.error('[Supabase 회원가입 에러]:', signUpError);
           setError(getKoreanErrorMessage(signUpError));
           setLoading(false);
           return;
@@ -76,6 +77,7 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
         });
 
         if (signInError) {
+          console.error('[Supabase 로그인 에러]:', signInError);
           setError(getKoreanErrorMessage(signInError));
           setLoading(false);
           return;
@@ -86,7 +88,8 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
         onLoginSuccess(userName, email.trim());
       }
     } catch (err: any) {
-      setError('인증 처리 도중 오류가 발생했습니다.');
+      console.error('[Supabase Auth 시스템 에러]:', err);
+      setError(getKoreanErrorMessage(err));
     } finally {
       setLoading(false);
     }
