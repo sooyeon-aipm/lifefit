@@ -146,9 +146,9 @@ export default function MyPageView({
     };
   }).filter(item => item.policy !== undefined) as (AppliedPolicy & { policy: Policy })[];
 
-  // 5. 총 수혜 확정 금액 계산
+  // 5. 총 수혜 확정 금액 계산 (대출금액은 갚아야 하는 부채이므로 총 수혜 합산에서 제외)
   const totalBenefittedAmount = appliedList
-    .filter(item => item.status === '수혜 중')
+    .filter(item => item.status === '수혜 중' && !item.policy.isLoan && !item.policy.title.includes('대출'))
     .reduce((sum, item) => sum + item.policy.amountValue, 0);
 
   const handleEditMemoStart = (id: string, currentMemo: string) => {
