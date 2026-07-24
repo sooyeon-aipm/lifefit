@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+:root {
+  --primary: #4F7CF7;
+  --primary-hover: #3B66DF;
+  --sub: #EDF4FF;
+  --success: #30C48D;
+  --warning: #FF9F43;
+  --danger: #FF5252;
+  --bg: #F8FAFC;
+  --card-bg: #FFFFFF;
+  --text-main: #0F172A;
+  --text-muted: #64748B;
+  --text-sub: #94A3B8;
+  --border: #F1F5F9;
+  
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(79, 124, 247, 0.08);
+  --shadow-lg: 0 16px 32px rgba(15, 23, 42, 0.08);
+}
+
+/* Base resets & typography */
+* {
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+}
+
+body {
+  background-color: #0F172A; /* Outer frame background */
+}
+
+/* Scrollbar Utility */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Animations */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Circular Progress Animation */
+@keyframes progressAnim {
+  from {
+    stroke-dashoffset: 345;
+  }
+}
+
+.animate-progress {
+  animation: progressAnim 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom Shadows */
+.shadow-custom-sm {
+  box-shadow: var(--shadow-sm);
+}
+
+.shadow-custom-md {
+  box-shadow: var(--shadow-md);
+}
+
+.shadow-custom-lg {
+  box-shadow: var(--shadow-lg);
+}
+
+/* Touch feedback and micro-interactions */
+.active-scale:active {
+  transform: scale(0.98);
+  transition: transform 0.1s ease;
+}
+
+.transition-premium {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+

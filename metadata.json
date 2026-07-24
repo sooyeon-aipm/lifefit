@@ -1,0 +1,6 @@
+{
+  "name": "LifeFit",
+  "description": "놓치기 쉬운 청년 지원금, AI 자격 진단으로 한 번에 챙기는 맞춤형 정책 파트너",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
