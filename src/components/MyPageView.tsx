@@ -4,6 +4,7 @@ import {
   MessageSquare, Shield, HelpCircle, ChevronRight, Bookmark, Coins, Trash2, FileEdit, X
 } from 'lucide-react';
 import { UserProfile, Policy, AppliedPolicy } from '../types';
+import { REGION_DATA } from '../data/regions';
 
 interface MyPageViewProps {
   profile: UserProfile;
@@ -20,16 +21,7 @@ interface MyPageViewProps {
   onLogout?: () => void;
 }
 
-const REGIONS = [
-  { province: '서울특별시', districts: ['강남구', '관악구', '마포구', '서대문구', '송파구', '종로구'] },
-  { province: '경기도', districts: ['수원시', '성남시', '고양시', '용인시', '부천시', '안양시'] },
-  { province: '부산광역시', districts: ['해운대구', '부산진구', '수영구', '동래구', '사하구'] },
-  { province: '인천광역시', districts: ['연수구', '남동구', '부평구', '서구', '미추홀구'] },
-  { province: '대구광역시', districts: ['수성구', '달서구', '중구', '동구'] },
-  { province: '광주광역시', districts: ['서구', '남구', '북구', '광산구'] },
-  { province: '대전광역시', districts: ['유성구', '서구', '중구', '동구'] },
-  { province: '전국', districts: ['전체'] }
-];
+const REGIONS = REGION_DATA;
 
 const JOB_STATUSES = ['취준생', '재직자', '창업자', '제한없음'];
 const INTEREST_EMOJIS: Record<string, string> = {

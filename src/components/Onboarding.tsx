@@ -1,21 +1,12 @@
 import React, { useState } from 'react';
 import { Sparkles, MapPin, User, Wallet, Briefcase, Heart, Check } from 'lucide-react';
 import { UserProfile } from '../types';
+import { REGION_DATA } from '../data/regions';
 
 interface OnboardingProps {
   onComplete: (profile: UserProfile) => void;
   initialProfile?: UserProfile;
 }
-
-const REGION_OPTIONS = [
-  { label: '서울특별시 관악구', province: '서울특별시', district: '관악구' },
-  { label: '경기도 성남시', province: '경기도', district: '성남시' },
-  { label: '서울특별시 강남구', province: '서울특별시', district: '강남구' },
-  { label: '서울특별시 마포구', province: '서울특별시', district: '마포구' },
-  { label: '인천광역시 연수구', province: '인천광역시', district: '연수구' },
-  { label: '부산광역시 해운대구', province: '부산광역시', district: '해운대구' },
-  { label: '기타 지역 (전국)', province: '전국', district: '전체' }
-];
 
 const JOB_OPTIONS = [
   { value: '취준생', label: '취업준비생 (구직중)' },
@@ -50,7 +41,8 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
   // 이름은 김민준 페르소나를 기본값으로 처리합니다.
   const [name, setName] = useState(initialProfile?.name || '김민준');
   const [ageInput, setAgeInput] = useState(initialProfile?.age ? String(initialProfile.age) : '25');
-  const [selectedRegionIndex, setSelectedRegionIndex] = useState(0);
+  const [selectedProvince, setSelectedProvince] = useState(initialProfile?.regionProvince || '서울특별시');
+  const [selectedDistrict, setSelectedDistrict] = useState(initialProfile?.regionDistrict || '관악구');
   const [selectedJob, setSelectedJob] = useState(initialProfile?.jobStatus || '취준생');
   const [incomeVal, setIncomeVal] = useState(initialProfile?.incomeRange || 90);
   const [selectedInterests, setSelectedInterests] = useState<string[]>(
@@ -58,6 +50,14 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
       ? initialProfile.interests 
       : ['취업', '교육', '교통']
   );
+
+  const availableDistricts = REGION_DATA.find(r => r.province === selectedProvince)?.districts || ['전체'];
+
+  const handleProvinceChange = (province: string) => {
+    setSelectedProvince(province);
+    const districts = REGION_DATA.find(r => r.province === province)?.districts || ['전체'];
+    setSelectedDistrict(districts[0]);
+  };
 
   const handleInterestToggle = (val: string) => {
     if (selectedInterests.includes(val)) {
@@ -74,7 +74,6 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
     if (!isFormValid) return;
 
     const age = Number(ageInput);
-    const regionObj = REGION_OPTIONS[selectedRegionIndex];
 
     const currentYear = new Date().getFullYear();
     const birthYear = currentYear - age;
@@ -84,8 +83,8 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
       name: name.trim(),
       birthDate,
       age,
-      regionProvince: regionObj.province,
-      regionDistrict: regionObj.district,
+      regionProvince: selectedProvince,
+      regionDistrict: selectedDistrict,
       jobStatus: selectedJob,
       incomeRange: incomeVal,
       housingType: '월세',
@@ -99,7 +98,7 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
 
   return (
     <div className="flex-1 bg-white flex flex-col p-5 overflow-y-auto scrollbar-none animate-fade-up">
-      {/* Brand Header (Matched to screenshot 1) */}
+      {/* Brand Header */}
       <div className="text-left mt-3 mb-6 px-1">
         <h1 className="text-[32px] font-[900] text-[#4F7CF7] tracking-tight flex items-center gap-1.5 mb-1.5">
           <Sparkles className="w-8 h-8 stroke-[2.8] text-[#4F7CF7] fill-[#4F7CF7]/10" />
@@ -114,27 +113,46 @@ export default function Onboarding({ onComplete, initialProfile }: OnboardingPro
       <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between">
         <div className="bg-[#FAFBFD]/60 p-5 rounded-[24px] border border-slate-100 shadow-custom-sm space-y-5">
           
-          {/* 1. Region */}
+          {/* 1. Region (2-stage Province & District) */}
           <div>
             <label className="block text-[13.5px] font-[700] text-[#1E293B] mb-2">
-              거주지역
+              거주지역 (시/도 및 시/군/구)
             </label>
-            <div className="relative">
-              <select
-                value={selectedRegionIndex}
-                onChange={e => setSelectedRegionIndex(Number(e.target.value))}
-                className="w-full bg-white border border-slate-200/80 rounded-[14px] px-4 py-3.5 text-[14.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium appearance-none cursor-pointer"
-                style={{
-                  backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231E293B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
-                  backgroundRepeat: 'no-repeat',
-                  backgroundPosition: 'right 16px center',
-                  backgroundSize: '16px'
-                }}
-              >
-                {REGION_OPTIONS.map((region, idx) => (
-                  <option key={region.label} value={idx}>{region.label}</option>
-                ))}
-              </select>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="relative">
+                <select
+                  value={selectedProvince}
+                  onChange={e => handleProvinceChange(e.target.value)}
+                  className="w-full bg-white border border-slate-200/80 rounded-[14px] px-3 py-3 text-[13.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium appearance-none cursor-pointer"
+                  style={{
+                    backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231E293B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
+                    backgroundRepeat: 'no-repeat',
+                    backgroundPosition: 'right 12px center',
+                    backgroundSize: '14px'
+                  }}
+                >
+                  {REGION_DATA.map(r => (
+                    <option key={r.province} value={r.province}>{r.province}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="relative">
+                <select
+                  value={selectedDistrict}
+                  onChange={e => setSelectedDistrict(e.target.value)}
+                  className="w-full bg-white border border-slate-200/80 rounded-[14px] px-3 py-3 text-[13.5px] font-[600] text-slate-800 focus:outline-none focus:border-[#4F7CF7] transition-premium appearance-none cursor-pointer"
+                  style={{
+                    backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231E293B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
+                    backgroundRepeat: 'no-repeat',
+                    backgroundPosition: 'right 12px center',
+                    backgroundSize: '14px'
+                  }}
+                >
+                  {availableDistricts.map(d => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
