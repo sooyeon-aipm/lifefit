@@ -153,9 +153,21 @@ export default function AIChatModal({ isOpen, onClose, profile }: AIChatModalPro
                       ? 'bg-[#4F7CF7] text-white rounded-br-none'
                       : 'bg-white text-slate-800 border border-slate-100 rounded-bl-none'
                   }`}
-                  style={{ whitespace: 'pre-wrap' }}
                 >
-                  {msg.text.replace(/\*\*/g, '')}
+                  {msg.text
+                    .replace(/^#+\s*/gm, '')
+                    .replace(/---/g, '\n')
+                    .replace(/\*\*/g, '')
+                    .split('\n')
+                    .map((line, lIdx) => {
+                      const trimmed = line.trim();
+                      if (!trimmed) return <div key={lIdx} className="h-1.5" />;
+                      return (
+                        <div key={lIdx} className="my-0.5 leading-relaxed">
+                          {trimmed}
+                        </div>
+                      );
+                    })}
                 </div>
               </div>
               <span className="text-[10px] text-slate-400 font-[600] mt-1 px-1">
