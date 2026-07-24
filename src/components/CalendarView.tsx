@@ -413,7 +413,7 @@ export default function CalendarView({
           <div className="bg-white rounded-3xl w-full max-w-[340px] p-6 text-left shadow-2xl animate-[fadeUp_0.25s_ease-out_forwards]">
             <div className="flex justify-between items-center mb-4 border-b border-slate-50 pb-3">
               <h4 className="text-[15px] font-[900] text-slate-800 flex items-center gap-2">
-                <Bell className="w-4.5 h-4.5 text-[#4F7CF7] fill-[#4F7CF7]/10" /> 알림 및 캘린더 커스텀 설정
+                <Bell className="w-4.5 h-4.5 text-[#4F7CF7] fill-[#4F7CF7]/10" /> 알림설정
               </h4>
               <button 
                 onClick={() => setShowNotiConfigModal(false)}
@@ -424,7 +424,7 @@ export default function CalendarView({
             </div>
 
             {/* Config Item 1: 알림 시기 설정 */}
-            <div className="space-y-2.5 mb-5">
+            <div className="space-y-2.5 mb-2">
               <label className="block text-[11px] font-[800] text-slate-400 uppercase tracking-wider">
                 알림 시기 설정 (다중 선택)
               </label>
@@ -453,24 +453,6 @@ export default function CalendarView({
                   );
                 })}
               </div>
-            </div>
-
-            {/* Config Item 2: 스크랩 (뱃지) 표시 여부 */}
-            <div className="p-3 bg-[#F8FAFC] border border-slate-100 rounded-2xl flex items-center justify-between text-left">
-              <div>
-                <span className="text-[12px] font-[800] text-slate-800 block">캘린더 스크랩 뱃지 표시</span>
-                <span className="text-[10px] text-slate-400 font-[600] mt-0.5 block">관심 혜택 일정에 특별 강조 표식을 노출합니다.</span>
-              </div>
-              <button 
-                onClick={() => setShowScrapBadgeOnly(!showScrapBadgeOnly)}
-                className="text-slate-600 focus:outline-none cursor-pointer"
-              >
-                {showScrapBadgeOnly ? (
-                  <ToggleRight className="w-9 h-9 text-[#4F7CF7] stroke-[1.5]" />
-                ) : (
-                  <ToggleLeft className="w-9 h-9 text-slate-300 stroke-[1.5]" />
-                )}
-              </button>
             </div>
 
             <button
