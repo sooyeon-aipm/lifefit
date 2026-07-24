@@ -222,7 +222,7 @@ export default function PolicyDetail({
             className="w-full py-4 bg-[#4F7CF7] hover:bg-[#3B66DF] text-white text-[15.5px] font-[850] rounded-[16px] flex items-center justify-center gap-2 transition-premium active-scale shadow-custom-md cursor-pointer"
           >
             <ExternalLink className="w-[18px] h-[18px]" />
-            신청하러가기
+            신청하러 가기
           </button>
           
           <div className="flex gap-3">
