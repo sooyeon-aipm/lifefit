@@ -46,14 +46,15 @@ export default function PolicyDetail({
 
   const { matchRate, hasFail } = diagnosis;
 
-  // 인앱 브라우저 오픈
+  // 해당 정책 주관처 공식 홈페이지 외부 URL 새 창 열기
   const handleOpenBrowser = () => {
     if (policy.ddayLabel === '마감됨') {
       alert('신청 기간이 아닙니다.');
       return;
     }
-    setShowInAppBrowser(true);
-    setBrowserStep(1);
+    const targetUrl = policy.officialUrl || 'https://www.youthcenter.go.kr';
+    window.open(targetUrl, '_blank');
+    setShowConfirmPopup(true);
   };
 
   // 가상 신청 완료
@@ -220,8 +221,8 @@ export default function PolicyDetail({
             onClick={handleOpenBrowser}
             className="w-full py-4 bg-[#4F7CF7] hover:bg-[#3B66DF] text-white text-[15.5px] font-[850] rounded-[16px] flex items-center justify-center gap-2 transition-premium active-scale shadow-custom-md cursor-pointer"
           >
-            <Send className="w-[18px] h-[18px]" />
-            바로 신청하기
+            <ExternalLink className="w-[18px] h-[18px]" />
+            바로 신청하기 (주관처 사이트)
           </button>
           
           <div className="flex gap-3">
