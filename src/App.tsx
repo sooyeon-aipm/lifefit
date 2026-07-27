@@ -8,7 +8,9 @@ import MyPageView from './components/MyPageView';
 import AuthView from './components/AuthView';
 import AIChatModal from './components/AIChatModal';
 import { UserProfile, Policy, AppliedPolicy, PushNotification } from './types';
-import { POLICIES } from './data/policies';
+import { fetchPoliciesFromApi, buildApiParamsFromProfile, getRegionKey } from './lib/youthApi';
+import { fetchCachedPolicies, upsertPoliciesCache } from './lib/supabase';
+import { scorePoliciesWithAI, AIScoredPolicy } from './lib/potensApi';
 import { Home, Bookmark, User, Bell, X, Sparkles, Calendar, Settings } from 'lucide-react';
 import { 
   supabase, 
@@ -28,6 +30,10 @@ export default function App() {
   const [scrappedPolicyIds, setScrappedPolicyIds] = useState<string[]>([]);
   const [appliedPolicies, setAppliedPolicies] = useState<AppliedPolicy[]>([]);
   const [activeNotificationIds, setActiveNotificationIds] = useState<string[]>([]);
+
+  // 온통청년 API 정책 데이터 (AI 스코어 포함)
+  const [policies, setPolicies] = useState<AIScoredPolicy[]>([]);
+  const [policiesLoading, setPoliciesLoading] = useState<boolean>(true);
   
   // Navigation & UI Route State (IA: 홈, 캘린더, 마이페이지 3분기 구조 완벽 싱크)
   const [activeTab, setActiveTab] = useState<'profile' | 'home' | 'calendar'>('profile');
@@ -103,10 +109,52 @@ export default function App() {
       setNotifications(JSON.parse(savedNotifications));
     }
 
+    // 온통청년 API 정책 데이터 기본 로드 (프로필 없을 때는 기본 20개)
+    // 프로필 로드 후에 loadPersonalizedPolicies로 교체됨
+    fetchPoliciesFromApi({ pageSize: 20 })
+      .then(data => scorePoliciesWithAI(data, { name: '', birthDate: '', age: 25, regionProvince: '', regionDistrict: '', jobStatus: '', incomeRange: 0, housingType: '', householdType: '', interests: [] }))
+      .then(scored => setPolicies(scored))
+      .catch(err => console.error('청년정책 API 로드 실패:', err))
+      .finally(() => setPoliciesLoading(false));
+
     return () => {
       subscription.unsubscribe();
     };
   }, []);
+
+  // 프로필 기반 맞춤 정책 로드 파이프라인
+  const loadPersonalizedPolicies = async (userProfile: UserProfile) => {
+    setPoliciesLoading(true);
+    try {
+      const regionKey = getRegionKey(userProfile.regionProvince);
+      const categoryInterests = (userProfile.interests || []);
+
+      // 1) Supabase 캐시 먼저 확인
+      const cached = await fetchCachedPolicies(regionKey, categoryInterests);
+      if (cached && cached.length > 0) {
+        // 캐시 히트: 바로 AI 스코어링
+        const scored = await scorePoliciesWithAI(cached as Policy[], userProfile);
+        setPolicies(scored);
+        setPoliciesLoading(false);
+        return;
+      }
+
+      // 2) 캐시 미스: 온통청년 API 호출
+      const apiParams = buildApiParamsFromProfile(userProfile);
+      const fetched = await fetchPoliciesFromApi(apiParams);
+
+      // 3) Supabase에 캐시 저장 (백그라운드)
+      upsertPoliciesCache(fetched, regionKey).catch(console.error);
+
+      // 4) Potens.ai AI 스코어링
+      const scored = await scorePoliciesWithAI(fetched, userProfile);
+      setPolicies(scored);
+    } catch (err) {
+      console.error('맞춤 정책 로드 실패:', err);
+    } finally {
+      setPoliciesLoading(false);
+    }
+  };
 
   // 3. DB & Local State Handlers
   const handleUpdateProfile = async (newProfile: UserProfile) => {
@@ -117,6 +165,9 @@ export default function App() {
     if (session?.user) {
       await upsertUserProfile(session.user.id, newProfile);
     }
+
+    // 프로필 변경 시 맞춤 정책 다시 로드
+    loadPersonalizedPolicies(newProfile);
   };
 
   const handleToggleScrap = async (policyId: string) => {
@@ -285,7 +336,7 @@ export default function App() {
   // 푸시 알림 배너 터치 시 해당 정책 상세 화면으로 즉시 워프 이동 (PRD/기능명세 요건 만족)
   const handleTouchNotificationBanner = (policyId?: string) => {
     if (!policyId) return;
-    const policy = POLICIES.find(p => p.id === policyId);
+    const policy = policies.find(p => p.id === policyId);
     if (policy) {
       setSelectedPolicy(policy);
       setActiveBannerNotification(null);
@@ -312,7 +363,7 @@ export default function App() {
   };
 
   const getSimilarPolicies = (currentPolicy: Policy) => {
-    return POLICIES.filter(p => p.id !== currentPolicy.id && p.category === currentPolicy.category);
+    return policies.filter(p => p.id !== currentPolicy.id && p.category === currentPolicy.category);
   };
 
   // 7.5. 로그인 / 회원가입 성공 처리 (Supabase Auth 연동)
@@ -376,11 +427,11 @@ export default function App() {
       triggerToast('🔔 새로운 맞춤 혜택 알림이 2건 있습니다.');
       return;
     }
-    const unScrapped = POLICIES.find(p => !scrappedPolicyIds.includes(p.id));
+    const unScrapped = policies.find(p => !scrappedPolicyIds.includes(p.id));
     if (unScrapped) {
       triggerMockNotification(unScrapped, '회원님이 지원 가능한 새로운 혜택입니다. D-8 마감 임박 전에 지금 적합도 분석을 체크해보세요!');
-    } else {
-      triggerMockNotification(POLICIES[0], '청년월세 특별지원 마감일이 얼마 남지 않았습니다! 지금 신청 자격을 검토해보세요.');
+    } else if (policies.length > 0) {
+      triggerMockNotification(policies[0], '새로운 청년 혜택 마감일이 얼마 남지 않았습니다! 지금 신청 자격을 검토해보세요.');
     }
   };
 
@@ -486,7 +537,7 @@ export default function App() {
                 /* 마이페이지 핵심 허브 (내 프로필 수정, 스크랩 관리, 신청 내역 세 분기) */
                 <MyPageView
                   profile={profile}
-                  policies={POLICIES}
+                  policies={policies}
                   scrappedPolicyIds={scrappedPolicyIds}
                   appliedPolicies={appliedPolicies}
                   onUpdateProfile={handleUpdateProfile}
@@ -510,7 +561,8 @@ export default function App() {
             {activeTab === 'home' && profile && (
               /* 메인 홈 피드 (IA: 메인 홈 화면 -> 전체 정책 리스트 + 검색) */
               <HomeFeed
-                policies={POLICIES}
+                policies={policies}
+                policiesLoading={policiesLoading}
                 profile={profile}
                 scrappedPolicyIds={scrappedPolicyIds}
                 onToggleScrap={handleToggleScrap}
@@ -526,7 +578,7 @@ export default function App() {
             {activeTab === 'calendar' && profile && (
               /* 청년정책 캘린더 (IA: 청년정책 캘린더) */
               <CalendarView
-                policies={POLICIES}
+                policies={policies}
                 profile={profile}
                 activeNotificationIds={activeNotificationIds}
                 onToggleNotification={handleToggleNotification}
@@ -592,6 +644,7 @@ export default function App() {
         isOpen={isChatOpen}
         onClose={() => setIsChatOpen(false)}
         profile={profile}
+        policies={policies}
       />
 
       {/* 7. Elegant Toast Notification */}

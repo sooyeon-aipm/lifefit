@@ -22,9 +22,18 @@ export default function CalendarView({
   onSelectPolicy,
   onTriggerMockNotification
 }: CalendarViewProps) {
+  // 실시간 오늘 날짜 구하기
+  const getToday = () => new Date();
   const [viewType, setViewType] = useState<'month' | 'week'>('month');
-  const [currentDate, setCurrentDate] = useState<Date>(new Date(2026, 6, 23)); // 2026년 7월로 기준 고정
-  const [selectedDateStr, setSelectedDateStr] = useState<string>('2026-07-23');
+
+  const [currentDate, setCurrentDate] = useState<Date>(getToday());
+  const [selectedDateStr, setSelectedDateStr] = useState<string>(() => {
+    const today = getToday();
+    const y = today.getFullYear();
+    const m = String(today.getMonth() + 1).padStart(2, '0');
+    const d = String(today.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  });
   const [showNotificationPermissionPopup, setShowNotificationPermissionPopup] = useState(false);
   const [devicePermission, setDevicePermission] = useState(true); // 가상 디바이스 푸시 권한
   
@@ -51,16 +60,24 @@ export default function CalendarView({
     calendarDays.push(new Date(year, month, i));
   }
 
-  // 7월의 가상 주간(예: 7월 20일~26일 한 주) 계산
-  const weekDays = [
-    new Date(2026, 6, 20),
-    new Date(2026, 6, 21),
-    new Date(2026, 6, 22),
-    new Date(2026, 6, 23),
-    new Date(2026, 6, 24),
-    new Date(2026, 6, 25),
-    new Date(2026, 6, 26)
-  ];
+  // 선택된 날짜 기준 실시간 이번주 요일(월~일 7일간) 동적 계산
+  const getWeekDaysForDate = (baseDate: Date) => {
+    const current = new Date(baseDate);
+    const day = current.getDay();
+    const diffToMonday = current.getDate() - day + (day === 0 ? -6 : 1);
+    const monday = new Date(current);
+    monday.setDate(diffToMonday);
+
+    const week: Date[] = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      week.push(d);
+    }
+    return week;
+  };
+
+  const weekDays = getWeekDaysForDate(currentDate);
 
   const handlePrevMonth = () => {
     setCurrentDate(new Date(year, month - 1, 1));
@@ -319,7 +336,30 @@ export default function CalendarView({
           <div className="flex items-center gap-1.5 text-[12px] font-[800] text-[#4F7CF7] mb-2 uppercase tracking-wider">
             <Info className="w-3.5 h-3.5" /> 상시 신청 가능 혜택
           </div>
-          <div className="flex gap-2.5 overflow-x-auto pb-1.5 scrollbar-none">
+          <div 
+            onWheel={(e) => {
+              if (e.deltaY !== 0) {
+                e.currentTarget.scrollLeft += e.deltaY;
+              }
+            }}
+            onMouseDown={(e) => {
+              const el = e.currentTarget;
+              el.dataset.isDown = 'true';
+              el.dataset.startX = String(e.pageX - el.offsetLeft);
+              el.dataset.scrollLeft = String(el.scrollLeft);
+            }}
+            onMouseLeave={(e) => { e.currentTarget.dataset.isDown = 'false'; }}
+            onMouseUp={(e) => { e.currentTarget.dataset.isDown = 'false'; }}
+            onMouseMove={(e) => {
+              const el = e.currentTarget;
+              if (el.dataset.isDown !== 'true') return;
+              e.preventDefault();
+              const x = e.pageX - el.offsetLeft;
+              const walk = (x - Number(el.dataset.startX)) * 1.5;
+              el.scrollLeft = Number(el.dataset.scrollLeft) - walk;
+            }}
+            className="flex gap-2.5 overflow-x-auto pb-1.5 scrollbar-none select-none cursor-grab active:cursor-grabbing touch-pan-x"
+          >
             {alwaysPolicies.map(p => {
               const isNotiActive = activeNotificationIds.includes(p.id);
               return (

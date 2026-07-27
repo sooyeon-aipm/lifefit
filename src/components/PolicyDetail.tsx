@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ChevronLeft, Share2, Bookmark, CheckCircle2, FileText, Calendar, 
-  Send, ExternalLink, ArrowRight, Check, Sparkles, MapPin, Info
+  Send, ExternalLink, ArrowRight, Check, Sparkles, MapPin, Info, X
 } from 'lucide-react';
 import { Policy, UserProfile } from '../types';
 import { diagnosePolicy } from '../data/policies';
@@ -37,14 +37,15 @@ export default function PolicyDetail({
 
   // 실시간 자격 진단 계산
   const diagnosis = diagnosePolicy(policy, {
-    age: profile.age || 28,
-    regionProvince: profile.regionProvince || '경기도',
-    regionDistrict: profile.regionDistrict || '성남시',
+    age: profile.age || 25,
+    regionProvince: profile.regionProvince || '서울특별시',
+    regionDistrict: profile.regionDistrict || '강남구',
     jobStatus: profile.jobStatus || '취준생',
     incomeRange: profile.incomeRange || 140
   });
 
   const { matchRate, hasFail } = diagnosis;
+  const aiReason = (policy as any).aiReason || '';
 
   // 해당 정책 주관처 공식 홈페이지 외부 URL 새 창 열기
   const handleOpenBrowser = () => {
@@ -76,7 +77,19 @@ export default function PolicyDetail({
     }
   };
 
-  const categoryEmoji = policy.category === '주거' ? '🏠' : policy.category === '금융' ? '💰' : policy.category === '취업' ? '💼' : policy.category === '문화' ? '🎭' : '✨';
+  const CATEGORY_EMOJI_MAP: Record<string, string> = {
+    '주거': '🏠',
+    '금융': '💰',
+    '취업': '💼',
+    '교통': '🚍',
+    '교육': '🎓',
+    '창업': '🚀',
+    '복지': '❤️',
+    '문화': '🎭',
+    '건강': '🏃',
+    '자기계발': '🌱',
+  };
+  const categoryEmoji = CATEGORY_EMOJI_MAP[policy.category] || '✨';
 
   return (
     <div className="flex-1 bg-[#F8FAFC] pb-10 flex flex-col min-h-full animate-fade-up">
@@ -128,7 +141,7 @@ export default function PolicyDetail({
             </div>
           </div>
 
-          {/* Grid Info Boxes (Exactly styled matching screenshot 3) */}
+          {/* Grid Info Boxes */}
           <div className="grid grid-cols-2 gap-3.5 w-full">
             <div className="bg-[#FAFBFD]/90 rounded-[20px] p-4 text-center border border-slate-100/60 shadow-custom-sm">
               <span className="text-[11.5px] text-slate-400 font-[700] block mb-1">예상 지원 혜택</span>
@@ -138,40 +151,82 @@ export default function PolicyDetail({
             </div>
             <div className="bg-[#FAFBFD]/90 rounded-[20px] p-4 text-center border border-slate-100/60 shadow-custom-sm">
               <span className="text-[11.5px] text-slate-400 font-[700] block mb-1">신청 마감일</span>
-              <span className="text-[13px] font-[800] text-rose-500 leading-tight">
-                {policy.ddayLabel} 마감임박
+              <span className={`text-[13px] font-[800] leading-tight ${
+                policy.ddayLabel === '마감됨' ? 'text-slate-400' :
+                policy.ddayLabel === '상시' ? 'text-emerald-500' : 'text-rose-500'
+              }`}>
+                {policy.ddayLabel === '상시' ? '상시 모집' :
+                 policy.ddayLabel === '마감됨' ? '마감됨' :
+                 `${policy.ddayLabel} 마감임박`}
               </span>
             </div>
           </div>
         </div>
 
-        {/* 3. AI 추천 이유 (조건 충족) Card (Precisely matching screenshot 3) */}
+        {/* 2.5 Potens AI 추천 분석 사유 카드 */}
+        {aiReason ? (
+          <div className="bg-gradient-to-r from-[#EDF4FF] via-[#F0F5FF] to-[#EBF2FF] border border-[#4F7CF7]/30 rounded-[28px] p-5 shadow-custom-sm space-y-2">
+            <div className="flex items-center gap-2 font-[900] text-[#4F7CF7] text-[15px]">
+              <div className="w-6 h-6 rounded-full bg-[#4F7CF7]/10 flex items-center justify-center">
+                <Sparkles className="w-3.5 h-3.5 text-[#4F7CF7] fill-[#4F7CF7]/20" />
+              </div>
+              AI 맞춤 추천 분석 사유
+            </div>
+            <p className="text-[13.5px] text-slate-700 font-[700] leading-relaxed pl-1 pt-1">
+              {aiReason}
+            </p>
+          </div>
+        ) : null}
+
+        {/* 3. 자격 조건 세부 판정 리포트 Card */}
         <div className="bg-white border border-slate-100 rounded-[28px] p-5 shadow-custom-sm space-y-4">
           <div className="flex items-center gap-2 font-[900] text-slate-800 text-[15.5px]">
-            <div className="w-5 h-5 rounded-full bg-[#E6F8F1] flex items-center justify-center">
-              <Check className="w-3 h-3 stroke-[3] text-[#30C48D]" />
+            <div className={`w-5 h-5 rounded-full flex items-center justify-center ${hasFail ? 'bg-rose-100' : 'bg-[#E6F8F1]'}`}>
+              {hasFail ? (
+                <X className="w-3.5 h-3.5 stroke-[3] text-rose-500" />
+              ) : (
+                <Check className="w-3.5 h-3.5 stroke-[3] text-[#30C48D]" />
+              )}
             </div>
-            AI 추천 이유 (조건 충족)
+            자격 조건 검증 리포트
           </div>
 
           {/* Dotted Divided Checklists */}
           <div className="space-y-3 pt-1">
-            <div className="flex items-center gap-2 pb-3 border-b border-dashed border-slate-100">
-              <Check className="w-4 h-4 text-[#30C48D] stroke-[2.8]" />
-              <span className="text-[13px] text-slate-700 font-[600]">
-                만 19~34세 연령 기준 충족 (만 {profile.age || 28}세)
+            <div className="flex items-start gap-2.5 pb-3 border-b border-dashed border-slate-100">
+              {diagnosis.ageStatus === 'X' ? (
+                <X className="w-4 h-4 text-rose-500 stroke-[2.8] shrink-0 mt-0.5" />
+              ) : (
+                <Check className="w-4 h-4 text-[#30C48D] stroke-[2.8] shrink-0 mt-0.5" />
+              )}
+              <span className={`text-[13px] font-[600] leading-snug ${diagnosis.ageStatus === 'X' ? 'text-rose-600' : 'text-slate-700'}`}>
+                만 {policy.minAge}~{policy.maxAge}세 연령 기준 {diagnosis.ageStatus === 'X' ? '미달' : '충족'} (만 {profile.age || 25}세)
               </span>
             </div>
-            <div className="flex items-center gap-2 pb-3 border-b border-dashed border-slate-100">
-              <Check className="w-4 h-4 text-[#30C48D] stroke-[2.8]" />
-              <span className="text-[13px] text-slate-700 font-[600]">
-                {profile.regionProvince || '경기도'} {profile.regionDistrict || '성남시'} 거주지 요건 충족
+
+            <div className="flex items-start gap-2.5 pb-3 border-b border-dashed border-slate-100">
+              {diagnosis.regionStatus === 'X' ? (
+                <X className="w-4 h-4 text-rose-500 stroke-[2.8] shrink-0 mt-0.5" />
+              ) : (
+                <Check className="w-4 h-4 text-[#30C48D] stroke-[2.8] shrink-0 mt-0.5" />
+              )}
+              <span className={`text-[13px] font-[600] leading-snug ${diagnosis.regionStatus === 'X' ? 'text-rose-600' : 'text-slate-700'}`}>
+                {diagnosis.regionStatus === 'X'
+                  ? `${policy.targetRegions.join(', ')} 대상 정책 (거주지 미해당)`
+                  : `${profile.regionProvince || '서울특별시'} ${profile.regionDistrict || '강남구'} 거주지 요건 충족`}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-[#30C48D] stroke-[2.8]" />
-              <span className="text-[13px] text-slate-700 font-[600]">
-                가구소득 중위 {policy.maxIncome === 140 ? '60%' : '120%'} 이하 조건 합치
+
+            <div className="flex items-start gap-2.5">
+              {diagnosis.incomeStatus === 'X' ? (
+                <X className="w-4 h-4 text-rose-500 stroke-[2.8] shrink-0 mt-0.5" />
+              ) : (
+                <Check className="w-4 h-4 text-[#30C48D] stroke-[2.8] shrink-0 mt-0.5" />
+              )}
+              <span className={`text-[13px] font-[600] leading-snug ${diagnosis.incomeStatus === 'X' ? 'text-rose-600' : 'text-slate-700'}`}>
+                {policy.maxIncome > 0
+                  ? `가구소득 제한 요건 (${policy.maxIncome}만원 이하) ${diagnosis.incomeStatus === 'X' ? '초과' : '합치'}`
+                  : '소득 제한 없음 (누구나 신청 가능)'}
               </span>
             </div>
           </div>
@@ -211,8 +266,18 @@ export default function PolicyDetail({
             신청 기간
           </div>
           <p className="text-[13.5px] text-slate-500 font-[700] pl-1 pt-0.5">
-            2026.07.01 ~ 2026.07.30 마감
+            {policy.applicationPeriod || '상시 모집'}
           </p>
+          {policy.ddayLabel !== '상시' && policy.ddayLabel !== '마감됨' && (
+            <span className="inline-block px-3 py-1 bg-rose-50 text-rose-500 text-[11.5px] font-[800] rounded-full">
+              {policy.ddayLabel} 마감 임박
+            </span>
+          )}
+          {policy.ddayLabel === '마감됨' && (
+            <span className="inline-block px-3 py-1 bg-slate-100 text-slate-400 text-[11.5px] font-[800] rounded-full">
+              신청 마감
+            </span>
+          )}
         </div>
 
         {/* 6. Action Button Group matching screenshot 4 */}

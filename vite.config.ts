@@ -22,6 +22,11 @@ export default defineConfig(() => {
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api\/potens/, '/api'),
         },
+        '/api/youthcenter': {
+          target: 'https://www.youthcenter.go.kr',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/youthcenter/, ''),
+        },
       },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modifyâ€”file watching is disabled to prevent flickering during agent edits.
