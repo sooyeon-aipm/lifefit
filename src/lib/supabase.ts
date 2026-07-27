@@ -255,3 +255,68 @@ export async function deleteUserApplication(userId: string, policyId: string): P
     return false;
   }
 }
+
+/* ========================================================
+   Supabase policies_cache — 온통청년 API 캐시 (24h TTL)
+   ======================================================== */
+
+const CACHE_TTL_HOURS = 24;
+
+/**
+ * 8. 캐시된 정책 목록 조회
+ *    regionKey: 시도 zipCd 앞 2자리 (예: '11'=서울, 'all'=전국)
+ *    categories: lclsfNm 목록 (빈 배열이면 전체)
+ */
+export async function fetchCachedPolicies(
+  regionKey: string,
+  categories: string[] = []
+): Promise<any[] | null> {
+  try {
+    const cutoff = new Date(Date.now() - CACHE_TTL_HOURS * 60 * 60 * 1000).toISOString();
+
+    let query = supabase
+      .from('policies_cache')
+      .select('data')
+      .eq('region_key', regionKey)
+      .gt('fetched_at', cutoff);
+
+    if (categories.length > 0) {
+      query = query.in('category', categories);
+    }
+
+    const { data, error } = await query.limit(30);
+    if (error || !data || data.length === 0) return null;
+
+    return data.map((row: any) => row.data);
+  } catch (err) {
+    console.error('Error fetching cached policies:', err);
+    return null;
+  }
+}
+
+/**
+ * 9. 정책 목록 캐시 저장 (upsert)
+ */
+export async function upsertPoliciesCache(
+  policies: any[],
+  regionKey: string
+): Promise<void> {
+  try {
+    const rows = policies.map((p: any) => ({
+      plcy_no: p.id,
+      data: p,
+      region_key: regionKey,
+      category: p.category || null,
+      fetched_at: new Date().toISOString(),
+    }));
+
+    const { error } = await supabase
+      .from('policies_cache')
+      .upsert(rows, { onConflict: 'plcy_no' });
+
+    if (error) console.error('Error upserting policies cache:', error);
+  } catch (err) {
+    console.error('Error upserting policies cache:', err);
+  }
+}
+

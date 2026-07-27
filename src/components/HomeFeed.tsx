@@ -5,6 +5,7 @@ import { diagnosePolicy } from '../data/policies';
 
 interface HomeFeedProps {
   policies: Policy[];
+  policiesLoading?: boolean;
   profile: UserProfile;
   scrappedPolicyIds: string[];
   onToggleScrap: (policyId: string) => void;
@@ -15,6 +16,7 @@ interface HomeFeedProps {
 
 export default function HomeFeed({
   policies,
+  policiesLoading = false,
   profile,
   scrappedPolicyIds,
   onToggleScrap,
@@ -25,25 +27,56 @@ export default function HomeFeed({
   const [selectedCategory, setSelectedCategory] = useState<string>('전체');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  // 1. 모든 정책에 매칭률 계산
+  // 1. 모든 정책에 매칭률 계산 (Potens.ai AI 스코어가 있으면 우선 적용)
   const diagnosedPolicies = policies.map(policy => {
     const diagnosis = diagnosePolicy(policy, {
-      age: profile.age || 28,
-      regionProvince: profile.regionProvince || '경기도',
-      regionDistrict: profile.regionDistrict || '성남시',
+      age: profile.age || 25,
+      regionProvince: profile.regionProvince || '서울특별시',
+      regionDistrict: profile.regionDistrict || '관악구',
       jobStatus: profile.jobStatus || '취준생',
       incomeRange: profile.incomeRange || 140
     });
+    const aiScore = (policy as any).aiMatchScore;
+    const effectiveMatchRate = typeof aiScore === 'number' ? aiScore : diagnosis.matchRate;
     return {
       ...policy,
-      diagnosis
+      diagnosis: {
+        ...diagnosis,
+        matchRate: effectiveMatchRate
+      },
+      aiReason: (policy as any).aiReason || ''
     };
   });
 
+  // 유저 거주지 기반 지역 및 자치구 정밀 필터링 (강남구 거주 시 중랑구 전용 정책 완벽 제어)
+  const userProvince = profile.regionProvince;
+  const userDistrict = profile.regionDistrict;
+  let regionFiltered = diagnosedPolicies;
+  if (userProvince && userProvince.trim() !== '') {
+    const matchedList = diagnosedPolicies.filter(p => {
+      if (!p.targetRegions || p.targetRegions.length === 0) return true;
+      const isGlobal = p.targetRegions.includes('전국');
+      const isProvinceMatch = isGlobal || p.targetRegions.includes(userProvince);
+      if (!isProvinceMatch) return false;
+
+      // 자치구/시군구 세부 제한이 있는 정책인 경우 (예: 중랑구 전용)
+      if (p.targetDistricts && p.targetDistricts.length > 0 && userDistrict) {
+        return p.targetDistricts.includes(userDistrict);
+      }
+      return true;
+    });
+    if (matchedList.length > 0) {
+      regionFiltered = matchedList;
+    }
+  }
+
+  // 마감된 공고 및 자격 요건 미충족 공고(hasFail === true) 사전 완벽 차단 (요청사항: 조건 미충족 정책은 추천에서 아예 제외)
+  const activeOnly = regionFiltered.filter(p => p.ddayLabel !== '마감됨' && !p.diagnosis.hasFail);
+
   // 2. 카테고리 및 검색 필터링
-  let filtered = diagnosedPolicies;
+  let filtered = activeOnly;
   if (selectedCategory !== '전체') {
-    filtered = diagnosedPolicies.filter(p => p.category === selectedCategory);
+    filtered = activeOnly.filter(p => p.category === selectedCategory);
   }
   if (searchQuery.trim() !== '') {
     const query = searchQuery.toLowerCase().trim();
@@ -59,17 +92,20 @@ export default function HomeFeed({
     return b.diagnosis.matchRate - a.diagnosis.matchRate;
   });
 
-  // 3. 통계 데이터 계산 (스크린샷 2와 유기적으로 매칭되도록 가중치 튜닝)
-  const eligibleCount = diagnosedPolicies.filter(p => p.diagnosis.matchRate >= 60 && !p.diagnosis.hasFail).length;
-  // 예상 혜택 합계 (대출금액은 갚아야 하는 부채이므로 순수 보조금/지원금 혜택 합산에서 제외)
-  const totalEstimatedAmount = diagnosedPolicies
-    .filter(p => p.diagnosis.matchRate >= 60 && !p.diagnosis.hasFail && !p.isLoan && !p.title.includes('대출'))
-    .reduce((sum, p) => sum + p.amountValue, 0);
+  // 3. 통계 데이터 계산 (실제 유저 피드에 노출되는 activeOnly 추천 정책 리스트 기준 100% 수치 동기화)
+  const eligiblePolicies = activeOnly.filter(p => !p.diagnosis.hasFail);
+  const eligibleCount = eligiblePolicies.length;
+  
+  // 예상 혜택 합계 (순수 지원금/수당/할인 혜택만 합산, 대출 상환금은 제외)
+  const totalEstimatedAmount = eligiblePolicies
+    .filter(p => !p.isLoan && !p.title.includes('대출'))
+    .reduce((sum, p) => sum + (p.amountValue || 0), 0);
 
-  // 이번주 마감 건수 (상시 제외, 10일 이내 마감 등)
-  const expiringThisWeekCount = diagnosedPolicies.filter(p => {
-    if (p.ddayDate === '상시') return false;
-    return p.ddayLabel.includes('D-') && parseInt(p.ddayLabel.replace('D-', '')) <= 8;
+  // 이번주 마감 건수 (상시 제외, D-7 이내 마감)
+  const expiringThisWeekCount = activeOnly.filter(p => {
+    if (p.ddayDate === '상시' || !p.ddayLabel.includes('D-')) return false;
+    const days = parseInt(p.ddayLabel.replace('D-', ''), 10);
+    return !isNaN(days) && days <= 7;
   }).length;
 
   return (
@@ -100,20 +136,20 @@ export default function HomeFeed({
             <div className="flex flex-col items-center">
               <span className="text-[12.5px] text-white/80 font-[600] mb-1">신청 가능</span>
               <span className="text-[20px] font-[900] tracking-tight text-white">
-                {eligibleCount || 12}개
+                {eligibleCount}개
               </span>
             </div>
             <div className="flex flex-col items-center px-1">
               <span className="text-[12.5px] text-white/80 font-[600] mb-1">예상 혜택</span>
               <span className="text-[19px] font-[900] text-[#FFE600] tracking-tight leading-none block">
-                {totalEstimatedAmount ? totalEstimatedAmount.toLocaleString() : '3,120,000'}
+                {totalEstimatedAmount.toLocaleString()}
               </span>
               <span className="text-[11px] text-white/90 font-[700] mt-0.5">원</span>
             </div>
             <div className="flex flex-col items-center">
               <span className="text-[12.5px] text-white/80 font-[600] mb-1">이번주 마감</span>
               <span className="text-[20px] font-[900] text-rose-200 tracking-tight">
-                {expiringThisWeekCount || 2}건
+                {expiringThisWeekCount}건
               </span>
             </div>
           </div>
@@ -152,8 +188,31 @@ export default function HomeFeed({
         </span>
       </div>
 
-      {/* 4. 카테고리 필터 칩 (스크린샷 1, 2 공통의 둥근 모서리 카테고리 탭) */}
-      <div className="px-5 mb-4 overflow-x-auto scrollbar-none flex gap-2">
+      {/* 4. 카테고리 필터 칩 (마우스 휠 및 마우스 드래그 가로 스크롤 완전 지원) */}
+      <div
+        onWheel={(e) => {
+          if (e.deltaY !== 0) {
+            e.currentTarget.scrollLeft += e.deltaY;
+          }
+        }}
+        onMouseDown={(e) => {
+          const el = e.currentTarget;
+          el.dataset.isDown = 'true';
+          el.dataset.startX = String(e.pageX - el.offsetLeft);
+          el.dataset.scrollLeft = String(el.scrollLeft);
+        }}
+        onMouseLeave={(e) => { e.currentTarget.dataset.isDown = 'false'; }}
+        onMouseUp={(e) => { e.currentTarget.dataset.isDown = 'false'; }}
+        onMouseMove={(e) => {
+          const el = e.currentTarget;
+          if (el.dataset.isDown !== 'true') return;
+          e.preventDefault();
+          const x = e.pageX - el.offsetLeft;
+          const walk = (x - Number(el.dataset.startX)) * 1.5;
+          el.scrollLeft = Number(el.dataset.scrollLeft) - walk;
+        }}
+        className="px-5 mb-4 overflow-x-auto scrollbar-none flex gap-2 select-none cursor-grab active:cursor-grabbing touch-pan-x"
+      >
         {[
           { label: '✨ 전체', value: '전체' },
           { label: '💼 취업', value: '취업' },
@@ -184,8 +243,30 @@ export default function HomeFeed({
         })}
       </div>
 
-      {/* 5. 피드 카드 리스트 (스크린샷 2와 100% 동일한 완벽 디자인 카드) */}
-      {sortedPolicies.length === 0 ? (
+      {/* 5. 피드 카드 리스트 */}
+      {policiesLoading ? (
+        /* 로딩 스켈레톤 */
+        <div className="px-5 space-y-4">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="bg-white border border-slate-100 rounded-[24px] p-5 shadow-custom-sm animate-pulse">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="h-6 w-16 bg-slate-100 rounded-full" />
+                <div className="h-6 w-20 bg-slate-100 rounded-full" />
+                <div className="h-6 w-12 bg-rose-50 rounded-full ml-auto" />
+              </div>
+              <div className="h-5 bg-slate-100 rounded-lg w-3/4 mb-2" />
+              <div className="h-4 bg-blue-50 rounded-lg w-1/2 mb-3" />
+              <div className="bg-slate-50 rounded-[16px] p-4 space-y-2">
+                <div className="h-3 bg-slate-100 rounded w-4/5" />
+                <div className="h-3 bg-slate-100 rounded w-3/5" />
+              </div>
+            </div>
+          ))}
+          <p className="text-center text-[12px] text-slate-400 font-[600] pt-2">
+            🔄 온통청년 실데이터 로딩 중...
+          </p>
+        </div>
+      ) : sortedPolicies.length === 0 ? (
         <div className="mx-5 bg-white border border-slate-100 rounded-[24px] p-8 text-center shadow-sm">
           <p className="text-[32px] mb-3">🔍</p>
           <p className="text-[14px] font-bold text-slate-800">현재 조건에 맞는 혜택이 없어요.</p>
@@ -202,8 +283,19 @@ export default function HomeFeed({
             const isScrapped = scrappedPolicyIds.includes(policy.id);
             const { matchRate, hasFail } = policy.diagnosis;
 
-            // 스스크린샷의 "🏠 주거" 모양 매칭 이모지 뱃지
-            const categoryEmoji = policy.category === '주거' ? '🏠' : policy.category === '금융' ? '💰' : policy.category === '취업' ? '💼' : policy.category === '문화' ? '🎭' : '✨';
+            const CATEGORY_EMOJI_MAP: Record<string, string> = {
+              '주거': '🏠',
+              '금융': '💰',
+              '취업': '💼',
+              '교통': '🚍',
+              '교육': '🎓',
+              '창업': '🚀',
+              '복지': '❤️',
+              '문화': '🎭',
+              '건강': '🏃',
+              '자기계발': '🌱',
+            };
+            const categoryEmoji = CATEGORY_EMOJI_MAP[policy.category] || '✨';
 
             return (
               <div
@@ -257,25 +349,35 @@ export default function HomeFeed({
                   {policy.amountSummary}
                 </p>
 
-                {/* AI Recommendation Reason Box (Precisely matching screenshot 2) */}
+                {/* 자격 조건 검증 요약 박스 */}
                 <div className="bg-[#F8FAFC] rounded-[16px] p-4 space-y-1.5 mt-3">
                   <div className="flex items-start gap-1.5">
-                    <span className="text-[#64748B] font-bold text-[12.5px] leading-tight shrink-0">✓</span>
-                    <p className="text-[12.5px] text-slate-600 font-[600] leading-snug">
-                      만 19~34세 연령 기준 충족 (만 {profile.age || 28}세)
+                    <span className={`font-bold text-[12.5px] leading-tight shrink-0 ${policy.diagnosis.ageStatus === 'X' ? 'text-rose-500' : 'text-[#64748B]'}`}>
+                      {policy.diagnosis.ageStatus === 'X' ? '✕' : '✓'}
+                    </span>
+                    <p className={`text-[12.5px] font-[600] leading-snug ${policy.diagnosis.ageStatus === 'X' ? 'text-rose-600' : 'text-slate-600'}`}>
+                      만 {policy.minAge}~{policy.maxAge}세 연령 기준 {policy.diagnosis.ageStatus === 'X' ? '미달' : '충족'} (만 {profile.age || 25}세)
                     </p>
                   </div>
+
                   <div className="flex items-start gap-1.5">
-                    <span className="text-[#64748B] font-bold text-[12.5px] leading-tight shrink-0">✓</span>
-                    <p className="text-[12.5px] text-slate-600 font-[600] leading-snug">
-                      {profile.regionProvince || '경기도'} {profile.regionDistrict || '성남시'} 거주지 요건 충족
+                    <span className={`font-bold text-[12.5px] leading-tight shrink-0 ${policy.diagnosis.regionStatus === 'X' ? 'text-rose-500' : 'text-[#64748B]'}`}>
+                      {policy.diagnosis.regionStatus === 'X' ? '✕' : '✓'}
+                    </span>
+                    <p className={`text-[12.5px] font-[600] leading-snug ${policy.diagnosis.regionStatus === 'X' ? 'text-rose-600' : 'text-slate-600'}`}>
+                      {policy.diagnosis.regionStatus === 'X'
+                        ? `${policy.targetRegions.join(', ')} 대상 (거주지 미해당)`
+                        : `${profile.regionProvince || '서울특별시'} ${profile.regionDistrict || '강남구'} 거주지 요건 충족`}
                     </p>
                   </div>
+
                   {policy.maxIncome > 0 && (
                     <div className="flex items-start gap-1.5">
-                      <span className="text-[#64748B] font-bold text-[12.5px] leading-tight shrink-0">✓</span>
-                      <p className="text-[12.5px] text-slate-600 font-[600] leading-snug">
-                        가구소득 중위 {policy.maxIncome === 140 ? '60%' : '120%'} 이하 조건 합치
+                      <span className={`font-bold text-[12.5px] leading-tight shrink-0 ${policy.diagnosis.incomeStatus === 'X' ? 'text-rose-500' : 'text-[#64748B]'}`}>
+                        {policy.diagnosis.incomeStatus === 'X' ? '✕' : '✓'}
+                      </span>
+                      <p className={`text-[12.5px] font-[600] leading-snug ${policy.diagnosis.incomeStatus === 'X' ? 'text-rose-600' : 'text-slate-600'}`}>
+                        가구소득 제한 요건 ({policy.maxIncome}만원 이하) {policy.diagnosis.incomeStatus === 'X' ? '초과' : '합치'}
                       </p>
                     </div>
                   )}

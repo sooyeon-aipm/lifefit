@@ -226,14 +226,24 @@ export function diagnosePolicy(policy: Policy, profile: {
     ageStatus = 'X';
   }
 
-  // 2. 거주지 판별
+  // 2. 거주지 판별 (시도 및 자치구/시군구 세부 대조)
   let regionStatus: 'O' | 'X' | '?' = 'O';
   if (!regionProvince) {
     regionStatus = '?';
   } else {
     const isGlobal = policy.targetRegions.includes('전국');
-    const isMatched = policy.targetRegions.includes(regionProvince);
-    if (!isGlobal && !isMatched) {
+    const isProvinceMatched = policy.targetRegions.includes(regionProvince);
+
+    let isDistrictMatched = true;
+    if (policy.targetDistricts && policy.targetDistricts.length > 0) {
+      if (profile.regionDistrict) {
+        isDistrictMatched = policy.targetDistricts.includes(profile.regionDistrict);
+      } else {
+        isDistrictMatched = false;
+      }
+    }
+
+    if (!isGlobal && (!isProvinceMatched || !isDistrictMatched)) {
       regionStatus = 'X';
     }
   }

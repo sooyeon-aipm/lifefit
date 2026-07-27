@@ -14,6 +14,7 @@ interface AIChatModalProps {
   isOpen: boolean;
   onClose: () => void;
   profile: UserProfile | null;
+  policies?: Policy[];
 }
 
 const QUICK_QUESTIONS = [
@@ -23,7 +24,7 @@ const QUICK_QUESTIONS = [
   '🏠 관악구/서울 청년 혜택 알려줘'
 ];
 
-export default function AIChatModal({ isOpen, onClose, profile }: AIChatModalProps) {
+export default function AIChatModal({ isOpen, onClose, profile, policies = [] }: AIChatModalProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'welcome',
@@ -65,7 +66,7 @@ export default function AIChatModal({ isOpen, onClose, profile }: AIChatModalPro
 
     try {
       // Potens API 호출 (유저 프로필 맥락 및 정책 DB를 결합하여 실시간 AI 답변 생성)
-      const aiAnswer = await askPotensAI(query, profile);
+      const aiAnswer = await askPotensAI(query, profile, policies);
 
       const aiMsg: Message = {
         id: `ai-${Date.now()}`,

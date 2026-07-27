@@ -31,6 +31,7 @@ export interface Policy {
   minAge: number;
   maxAge: number;
   targetRegions: string[]; // ['서울특별시'] 또는 ['전국'] 또는 ['경기도']
+  targetDistricts?: string[]; // ['강남구'] 또는 ['중랑구'] 또는 ['성남시'] 등 자치구/시군구 제한
   targetJobs: string[]; // ['취준생', '재직자', '창업자'] 등 포함, 비어있으면 제한없음
   maxIncome: number; // 월 소득 제한 (만원 단위, 0이면 소득 제한 없음)
   
