@@ -1,12 +1,8 @@
 import { Policy, UserProfile } from '../types';
 
 const API_KEY = '8d996091-847e-4238-8067-d35d2792ba01';
-// 개발 서버에서는 Vite 프록시(/api/youthcenter)를 통해 CORS 우회
-// 프로덕션에서는 직접 호출 (서버에서 CORS 허용 여부에 따라 다름)
-const BASE_URL =
-  import.meta.env.DEV
-    ? '/api/youthcenter/go/ythip/getPlcy'
-    : 'https://www.youthcenter.go.kr/go/ythip/getPlcy';
+// Vercel / Vite API 프록시 경로 사용 (/api/youthcenter -> https://www.youthcenter.go.kr)
+const BASE_URL = '/api/youthcenter/go/ythip/getPlcy';
 
 // ─────────────────────────────────────────────
 // API 응답 원본 타입
@@ -640,27 +636,41 @@ export async function fetchPoliciesFromApi(options: FetchPoliciesOptions = {}): 
   const customPolicies = getCustomPolicies();
   const staticPolicies = POLICIES || [];
 
-  // 2. 온통청년 외부 API 호출
+  // 2. 온통청년 외부 API 호출 (Vercel 프록시 및 CORS 폴백 엔드포인트 지원)
   let apiPolicies: Policy[] = [];
-  try {
-    const params = new URLSearchParams({
-      apiKeyNm: API_KEY,
-      pageNum: String(pageNum),
-      pageSize: String(pageSize),
-      rtnType: 'json',
-    });
-    if (plcyNm) params.set('plcyNm', plcyNm);
-    if (lclsfNm) params.set('lclsfNm', lclsfNm);
-    if (zipCd) params.set('zipCd', zipCd + '000');
+  
+  const params = new URLSearchParams({
+    apiKeyNm: API_KEY,
+    pageNum: String(pageNum),
+    pageSize: String(pageSize),
+    rtnType: 'json',
+  });
+  if (plcyNm) params.set('plcyNm', plcyNm);
+  if (lclsfNm) params.set('lclsfNm', lclsfNm);
+  if (zipCd) params.set('zipCd', zipCd + '000');
 
-    const res = await fetch(`${BASE_URL}?${params.toString()}`);
-    if (res.ok) {
-      const data: ApiResponse = await res.json();
-      const list = data?.result?.youthPolicyList ?? [];
-      apiPolicies = list.map(mapApiItemToPolicy);
+  const queryString = params.toString();
+
+  const targetEndpoints = [
+    `${BASE_URL}?${queryString}`,
+    `https://corsproxy.io/?${encodeURIComponent('https://www.youthcenter.go.kr/go/ythip/getPlcy?' + queryString)}`,
+    `https://www.youthcenter.go.kr/go/ythip/getPlcy?${queryString}`
+  ];
+
+  for (const url of targetEndpoints) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const data: ApiResponse = await res.json();
+        const list = data?.result?.youthPolicyList ?? [];
+        if (list.length > 0) {
+          apiPolicies = list.map(mapApiItemToPolicy);
+          break;
+        }
+      }
+    } catch (e) {
+      console.warn(`[온통청년 API 시도 실패 (${url})]:`, e);
     }
-  } catch (e) {
-    console.warn('[온통청년 API 호출 예외, 커스텀/정적 정책 결합]:', e);
   }
 
   // 3. 정적 대표 데이터 + 커스텀 데이터셋 + 외부 API 정책 3원 병합 (ID 중복 제거)
