@@ -18,9 +18,8 @@ export default defineConfig(() => {
     server: {
       proxy: {
         '/api/potens': {
-          target: 'https://ai.potens.ai',
+          target: 'http://127.0.0.1:3001',
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api\/potens/, '/api'),
         },
         '/api/youthcenter': {
           target: 'https://www.youthcenter.go.kr',

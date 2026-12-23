@@ -3,10 +3,6 @@
     {
       "source": "/api/youthcenter/:path*",
       "destination": "https://www.youthcenter.go.kr/:path*"
-    },
-    {
-      "source": "/api/potens/:path*",
-      "destination": "https://ai.potens.ai/:path*"
     }
   ]
 }
