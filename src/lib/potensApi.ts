@@ -1,6 +1,21 @@
 import { UserProfile, Policy } from '../types';
+import { supabase } from './supabase';
 
-const POTENS_API_KEY = import.meta.env.VITE_POTENS_API_KEY || 'sk-C7bdVfZsmonDPXFfYTrQWCVb0ClXp67ezoxwLayhUljJXFh5';
+// The browser sends only the signed-in user's session token to our own API.
+async function requestPotens(prompt: string) {
+  const { data, error } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (error || !token) return null;
+
+  return fetch('/api/potens/chat', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({ prompt })
+  });
+}
 
 /* ================================================================
    AI 챗봇 — AIChatModal용 대화 함수
@@ -49,29 +64,20 @@ ${policyContext}
 
 사용자 질문: "${userQuery}"`;
 
-  const endpoints = ['/api/potens/chat', 'https://ai.potens.ai/api/chat'];
-
-  for (const endpoint of endpoints) {
+  {
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${POTENS_API_KEY}`
-        },
-        body: JSON.stringify({ prompt: systemPrompt, model: 'claude-4-6-sonnet' })
-      });
+      const response = await requestPotens(systemPrompt);
 
-      if (response.ok) {
+      if (response?.ok) {
         const data = await response.json();
         if (data?.message) return cleanResponseText(data.message);
       }
     } catch (e: any) {
-      console.warn(`[Potens AI 채팅 실패 ${endpoint}]:`, e?.message);
+      console.warn("[Potens AI 채팅 실패]", e?.message);
     }
   }
 
-  return cleanResponseText(generateFallbackAnswer(userQuery, profile, policies));
+  return 'AI 연결을 사용할 수 없어 정책 데이터 기반으로 안내합니다.\n\n' + cleanResponseText(generateFallbackAnswer(userQuery, profile, policies));
 }
 
 /* ================================================================
@@ -129,20 +135,11 @@ ${policyList}
   }
 ]`;
 
-  const endpoints = ['/api/potens/chat', 'https://ai.potens.ai/api/chat'];
-
-  for (const endpoint of endpoints) {
+  {
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${POTENS_API_KEY}`
-        },
-        body: JSON.stringify({ prompt, model: 'claude-4-6-sonnet' })
-      });
+      const response = await requestPotens(prompt);
 
-      if (response.ok) {
+      if (response?.ok) {
         const data = await response.json();
         const raw: string = data?.message || '';
         const jsonMatch = raw.match(/\[[\s\S]*\]/);
